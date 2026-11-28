@@ -36,6 +36,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import ValidationError
 
+from app import tracing
 from app.diagnosis.checks import CheckRunner
 from app.diagnosis.gaps import GapStore, detect
 from app.diagnosis.gate import ActionRunner, Approval
@@ -198,11 +199,15 @@ class Diagnoser:
                                            "reason": "No possible cause matched the ticket."}
         gap = detect(state["ticket"]["id"], state.get("issues", []), state.get("hypotheses", []),
                      state.get("checks", []), outcome)
-        if gap is None:
-            return {"gap": None}
-        store: GapStore | None = config["configurable"].get("gaps")
-        count = await asyncio.to_thread(store.add, gap) if store is not None else 1  # the store dedupes per ticket
-        return {"gap": {**asdict(gap), "key": gap.key, "count": count}}
+        with tracing.span("flag_gap") as span:
+            if gap is None:
+                tracing.set_attrs(span, flagged=False)
+                return {"gap": None}
+            store: GapStore | None = config["configurable"].get("gaps")
+            count = await asyncio.to_thread(store.add, gap) if store is not None else 1  # the store dedupes per ticket
+            tracing.set_attrs(span, flagged=True, kind=gap.kind, findings=list(gap.findings), key=gap.key,
+                              count=count, missing=gap.missing)
+            return {"gap": {**asdict(gap), "key": gap.key, "count": count}}
 
     async def _approve(self, state: State, config) -> dict[str, Any]:
         cause = state["outcome"]["cause"]
@@ -212,6 +217,9 @@ class Diagnoser:
             "evidence": [{"tool": c["tool"], "result": c["result"]} for c in state.get("checks", [])],
             "identity_check": "Verify the employee's identity before approving (handbook pw-4).",
         }
+        with tracing.span("approval requested", tool=proposal["tool"], cause=cause,
+                          employee_id=proposal["employee_id"]):
+            pass  # the interrupt below pauses here; the answer is traced when the graph resumes
         ask = proposal
         while True:  # an invalid answer is asked again; nothing runs until a valid one arrives
             answer = interrupt(ask)
@@ -220,6 +228,9 @@ class Diagnoser:
                 break
             except ValidationError as error:
                 ask = {**proposal, "error": error.errors()[0]["msg"]}
+        with tracing.span("approval answered", action=approval.action, approver=approval.approver,
+                          identity_verified=approval.identity_verified, tool=approval.tool, reason=approval.reason):
+            pass
         return {"proposal": proposal,
                 "approval": {**approval.model_dump(), "at": datetime.now(UTC).isoformat(timespec="seconds")}}
 
@@ -229,7 +240,9 @@ class Diagnoser:
         approval, proposal = state["approval"], state["proposal"]
         tool = approval.get("tool") or proposal["tool"]
         actions: ActionRunner = config["configurable"]["actions"]
-        result = await actions.run(tool, proposal["employee_id"])
+        with tracing.span(f"act {tool}", tool=tool, employee_id=proposal["employee_id"]) as span:
+            result = await actions.run(tool, proposal["employee_id"])
+            tracing.set_attrs(span, result=tracing.clean(result))
         return {"action": {"tool": tool, "employee_id": proposal["employee_id"], "result": result,
                            "approver": approval["approver"], "approved_at": approval["at"]}}
 
@@ -238,17 +251,32 @@ class Diagnoser:
         return config["configurable"]["runner"]
 
     async def _plan(self, state: State, config) -> dict[str, Any]:
-        checks = state.get("checks", [])
-        if len(checks) >= CHECK_BUDGET:
-            return {"next_check": None}
-        allowed = set(await self._runner(config).tools())
-        return {"next_check": next_check(state["hypotheses"], [c["tool"] for c in checks], allowed)}
+        with tracing.span("plan") as span:
+            checks = state.get("checks", [])
+            if len(checks) >= CHECK_BUDGET:
+                tracing.set_attrs(span, next_check="none", why="budget spent")
+                return {"next_check": None}
+            allowed = set(await self._runner(config).tools())
+            chosen = next_check(state["hypotheses"], [c["tool"] for c in checks], allowed)
+            tracing.set_attrs(span, next_check=chosen or "none", checks_run=len(checks))
+            return {"next_check": chosen}
 
     async def _check(self, state: State, config) -> dict[str, Any]:
-        result = await self._runner(config).run(state["next_check"], state["ticket"]["employee_id"])
+        with tracing.span(f"check {state['next_check']}", tool=state["next_check"]) as span:
+            result = await self._runner(config).run(state["next_check"], state["ticket"]["employee_id"])
+            tracing.set_attrs(span, arguments=result.arguments, ok=result.ok, result=tracing.clean(result.result))
         return {"checks": [*state.get("checks", []), asdict(result)], "next_check": None}
 
     async def _decide(self, state: State, config) -> dict[str, Any]:
+        with tracing.span("decide") as span:
+            update = await self._decide_inner(state, config)
+            outcome = update.get("outcome") or {}
+            tracing.set_attrs(span, decision=update.get("decisions"), cause=outcome.get("cause"),
+                              stop=outcome.get("stop"), reason=outcome.get("reason"),
+                              requested_check=update.get("next_check"), error=outcome.get("error"))
+            return update
+
+    async def _decide_inner(self, state: State, config) -> dict[str, Any]:
         checks, decisions = state.get("checks", []), state.get("decisions", 0) + 1
         allowed = set(await self._runner(config).tools())
         tried = {c["tool"] for c in checks}
@@ -288,8 +316,15 @@ class Diagnoser:
         state: State = {"ticket": ticket, "issues": issues or [], "hypotheses": [asdict(h) for h in hypotheses],
                         "policy": policy, "checks": [], "decisions": 0, "usage": []}
         config = self._config(thread or ticket["id"], runner, actions, gaps)
-        await self.graph.ainvoke(state, config)
-        return await self.result(config)
+        with tracing.span("diagnose", **{"ticket.id": ticket["id"], "employee_id": ticket["employee_id"],
+                                         "hypotheses": [h.cause for h in hypotheses], "issues": issues or []}) as span:
+            if tracing.content_enabled():
+                tracing.set_attrs(span, subject=ticket.get("subject"), message=ticket.get("message"))
+            await self.graph.ainvoke(state, config)
+            result = await self.result(config)
+            tracing.set_attrs(span, cause=result.cause, stop=result.stop, checks=len(result.checks),
+                              awaiting_approval=result.awaiting_approval)
+        return result
 
     async def resume(self, thread: str, approval: Approval | dict[str, Any], runner: CheckRunner,
                      actions: ActionRunner) -> Diagnosis:
@@ -299,8 +334,9 @@ class Diagnoser:
         snapshot = await self.graph.aget_state(config)
         if not snapshot.interrupts:  # nothing waiting: never run an approval twice
             raise ValueError(f"{thread} is not waiting for an approval")
-        await self.graph.ainvoke(Command(resume=approval.model_dump()), config)
-        return await self.result(config)
+        with tracing.span("resume approval", **{"ticket.id": thread, "action": approval.action}):
+            await self.graph.ainvoke(Command(resume=approval.model_dump()), config)
+            return await self.result(config)
 
     @staticmethod
     def _config(thread: str, runner: CheckRunner, actions: ActionRunner | None,

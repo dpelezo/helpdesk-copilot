@@ -26,6 +26,10 @@ jobs:
     timeout-minutes: 20
     env:
       TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
+      # Tracing (#55): one Langfuse trace per ticket when these secrets exist; off otherwise.
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST || 'https://cloud.langfuse.com' }}
       LLM_TOKEN_BUDGET: ${{ inputs.token_budget || '250000' }}
       LLM_MODEL: zai-org/GLM-5.2
       LLM_EMBED_MODEL: thenlper/gte-large
