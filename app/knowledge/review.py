@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -115,6 +115,8 @@ class DraftIndex(_Frozen):
     sha256: str
     issues: dict[str, list[str]]  # issue id → the ids of its nodes, the issue's own first
     kinds: dict[str, str]  # node id → kind
+    # issue id → knowledge gaps diagnosis flagged on tickets linked to it (#53), for the reviewer
+    gaps: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
 
 
 def owner(node_id: str, issues: list[str]) -> str | None:

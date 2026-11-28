@@ -47,7 +47,8 @@ async def run_ticket(diagnoser: ag.Diagnoser, retriever: GraphRetriever, ticket:
     got = await asyncio.to_thread(retriever.retrieve, f"{ticket.subject}\n{ticket.message}")
     runner = CheckRunner(ticket_set.world_for(ticket, base))
     d = await diagnoser.diagnose({"id": ticket.id, "subject": ticket.subject, "message": ticket.message,
-                                  "employee_id": ticket.employee_id}, got.hypotheses, got.policy, runner)
+                                  "employee_id": ticket.employee_id}, got.hypotheses, got.policy, runner,
+                                 issues=got.issues)
     expected = ticket.answer.cause
     ran = [c["tool"] for c in d.checks]
     return {
@@ -55,6 +56,7 @@ async def run_ticket(diagnoser: ag.Diagnoser, retriever: GraphRetriever, ticket:
         "right_cause_shown": None if expected == ESCALATE else f"{CAUSE_PREFIX}{expected}" in got.shown,
         "revealing_check_ran": None if expected == ESCALATE else bool(set(BY_ID[expected].reveals) & set(ran)),
         "checks": d.checks, "decisions": d.decisions, "reason": d.reason, "reply": d.reply,
+        "gap": {"kind": d.gap["kind"], "key": d.gap["key"], "findings": d.gap["findings"]} if d.gap else None,
         "entry": got.entry, "issues": got.issues, "hypotheses": d.hypotheses,
         "prompt_tokens": d.prompt_tokens, "completion_tokens": d.completion_tokens,
         "seconds": round(time.perf_counter() - started, 2),
