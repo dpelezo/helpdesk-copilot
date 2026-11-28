@@ -83,9 +83,10 @@ class RateLimiter:
 
 @dataclass
 class Request:
-    ticket_id: str | None = None  # one of the eval tickets (HO-…, TU-…)
+    ticket_id: str | None = None  # one of the eval tickets (HO-…, TU-…), as written
     text: str | None = None  # or a free-text request…
-    employee_id: str | None = None  # …from this employee
+    employee_id: str | None = None  # …from this employee (healthy company)
+    scenario: str | None = None  # or a demo scenario: the visitor's text, with that ticket's fault planted
 
 
 def _public(ticket: ticket_set.Ticket) -> dict[str, str]:
@@ -107,6 +108,17 @@ class Copilot:
 
     def resolve(self, req: Request) -> tuple[dict[str, str], Company]:
         """The ticket the copilot sees, and the company it runs against."""
+        if req.scenario:
+            from app.scenarios import BY_TICKET
+
+            if req.scenario not in BY_TICKET:
+                raise Refused(f"no scenario {req.scenario}", status=404)
+            if not (req.text and req.text.strip()):
+                raise Refused("describe the problem in your own words")
+            t = self.tickets[req.scenario]
+            text = req.text.strip()[:2000]
+            return {"id": t.id, "subject": text.splitlines()[0][:120], "message": text,
+                    "employee_id": t.employee_id}, ticket_set.world_for(t, self.company)
         if req.ticket_id:
             t = self.tickets.get(req.ticket_id)
             if t is None:
@@ -149,7 +161,7 @@ class Copilot:
                        "hypotheses": [asdict(h) for h in got.hypotheses]}
                 async for event in self.diagnoser.stream(ticket, got.hypotheses, got.policy, CheckRunner(world),
                                                          thread, ActionRunner(world), got.issues, self.gaps):
-                    yield _final(event) if isinstance(event, Diagnosis) else event
+                    yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
         finally:
             self.budget.spend(self._used() - before)
 
@@ -159,11 +171,18 @@ class Copilot:
             raise Refused(f"no diagnosis {thread}", status=404)
         world = self.world_for(ticket["id"])
         async for event in self.diagnoser.stream_resume(thread, approval, CheckRunner(world), ActionRunner(world)):
-            yield _final(event) if isinstance(event, Diagnosis) else event
+            yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
 
+    def _final(self, d: Diagnosis, ticket_id: str) -> dict[str, Any]:
+        """The last event. For a planted problem it reveals the cause, after the diagnosis: the model never sees it."""
+        planted = self.tickets[ticket_id].answer.cause if ticket_id in self.tickets else None
+        return {"step": "done", "kind": "diagnosis", "cause": d.cause, "stop": d.stop, "reason": d.reason,
+                "reply": d.reply, "fix": d.fix, "sources": d.sources, "checks": len(d.checks),
+                "awaiting_approval": d.awaiting_approval, "proposal": d.proposal, "action": d.action, "gap": d.gap,
+                "tokens": d.prompt_tokens + d.completion_tokens, "planted": planted,
+                "correct": None if planted is None else d.cause == planted}
 
-def _final(d: Diagnosis) -> dict[str, Any]:
-    return {"step": "done", "kind": "diagnosis", "cause": d.cause, "stop": d.stop, "reason": d.reason,
-            "reply": d.reply, "fix": d.fix, "sources": d.sources, "checks": len(d.checks),
-            "awaiting_approval": d.awaiting_approval, "proposal": d.proposal, "action": d.action, "gap": d.gap,
-            "tokens": d.prompt_tokens + d.completion_tokens}
+    def scenarios(self) -> list[dict[str, object]]:
+        from app.scenarios import cards
+
+        return cards(self.company, self.tickets)

@@ -1,6 +1,8 @@
 """Assist API (issue #66): one entry point for the console, streaming each step as server-sent events.
 
-    POST /api/v1/assist                       {"ticket_id": "HO-063"} or {"text": "...", "employee_id": "E012"}
+    GET  /api/v1/assist/scenarios             the console's sign-in cards
+    POST /api/v1/assist                       {"scenario": "HO-093", "text": "..."}, {"ticket_id": "HO-063"},
+                                              or {"text": "...", "employee_id": "E012"}
     POST /api/v1/assist/{thread}/approval     {"action": "approve", "approver": "...", "identity_verified": true}
 
 Both answer ``text/event-stream``: one ``data: {json}`` line per step. API-key auth, a per-client
@@ -42,6 +44,7 @@ def limiter() -> RateLimiter:
 
 
 class AssistBody(BaseModel):
+    scenario: str | None = Field(default=None, max_length=20)
     ticket_id: str | None = Field(default=None, max_length=20)
     text: str | None = Field(default=None, max_length=2000)
     employee_id: str | None = Field(default=None, max_length=20)
@@ -76,6 +79,12 @@ async def _first(stream: AsyncIterator[dict[str, Any]]) -> tuple[dict[str, Any],
             yield event
 
     return first, rest()
+
+
+@router.get("/scenarios")
+async def scenarios(service: Copilot = Depends(copilot)) -> list[dict[str, Any]]:
+    """The demo's sign-in cards: fictitious employees with a planted problem, never its cause."""
+    return service.scenarios()
 
 
 @router.post("")
