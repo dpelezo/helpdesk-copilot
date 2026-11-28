@@ -36,6 +36,8 @@ AuraDB Free pauses an instance after a few days without activity. If the live de
    | Variable | Value |
    |---|---|
    | `TELNYX_API_KEY` | Your Telnyx key |
+   | `LLM_MODEL` | `zai-org/GLM-5.2`, the model every eval ran on |
+   | `LLM_EMBED_MODEL` | `thenlper/gte-large`, which must match the eval's embeddings |
    | `API_KEYS` | A new random key (see the command below). The console uses it |
    | `NEO4J_URI` | The `neo4j+s://…` URI from step 1 |
    | `NEO4J_USER` | `neo4j` |
@@ -53,7 +55,13 @@ AuraDB Free pauses an instance after a few days without activity. If the live de
    openssl rand -hex 32
    ```
 
-   Leave out `TEMPORAL_HOST`: nothing in the demo calls Temporal.
+   Leave these out even if Railway suggests them from `.env.example`:
+   - `TEMPORAL_HOST`: nothing in the demo calls Temporal;
+   - `TRACE_CONTENT`: on a public demo, it would send visitors' messages and model replies to Langfuse;
+   - `LLM_BASE_URL`: it defaults to Telnyx;
+   - `POSTGRES_USER` and `POSTGRES_PASSWORD`: they're for the local compose database. `CHECKPOINT_DB_URL` covers Railway's.
+
+   Without `LLM_MODEL`, `/health` still answers, but every live ticket fails. Step 5's last check catches that.
 4. Under **Settings → Networking**, choose **Generate Domain**. You get `https://<name>.up.railway.app`.
 5. When the deploy is green, check it from your Mac:
 
