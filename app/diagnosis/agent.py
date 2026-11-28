@@ -326,6 +326,39 @@ class Diagnoser:
                               awaiting_approval=result.awaiting_approval)
         return result
 
+    async def stream(self, ticket: dict[str, str], hypotheses: list[Hypothesis], policy: list[str],
+                     runner: CheckRunner, thread: str, actions: ActionRunner | None = None,
+                     issues: list[str] | None = None, gaps: GapStore | None = None):
+        """Like ``diagnose``, but yields each step as it happens (for the console), then the Diagnosis."""
+        state: State = {"ticket": ticket, "issues": issues or [], "hypotheses": [asdict(h) for h in hypotheses],
+                        "policy": policy, "checks": [], "decisions": 0, "usage": []}
+        config = self._config(thread, runner, actions, gaps)
+        with tracing.span("diagnose", **{"ticket.id": ticket["id"], "employee_id": ticket["employee_id"],
+                                         "hypotheses": [h.cause for h in hypotheses], "issues": issues or []}):
+            async for chunk in self.graph.astream(state, config, stream_mode="updates"):
+                for event in step_events(chunk):
+                    yield event
+            yield await self.result(config)
+
+    async def stream_resume(self, thread: str, approval: Approval | dict[str, Any], runner: CheckRunner,
+                            actions: ActionRunner):
+        """Like ``resume``, streaming the approval and the account change, then the Diagnosis."""
+        approval = approval if isinstance(approval, Approval) else Approval.model_validate(approval)
+        config = self._config(thread, runner, actions)
+        snapshot = await self.graph.aget_state(config)
+        if not snapshot.interrupts:
+            raise ValueError(f"{thread} is not waiting for an approval")
+        with tracing.span("resume approval", **{"ticket.id": thread, "action": approval.action}):
+            async for chunk in self.graph.astream(Command(resume=approval.model_dump()), config, stream_mode="updates"):
+                for event in step_events(chunk):
+                    yield event
+            yield await self.result(config)
+
+    async def ticket_of(self, thread: str) -> dict[str, str] | None:
+        """The ticket a thread diagnosed, from its checkpoint."""
+        snapshot = await self.graph.aget_state({"configurable": {"thread_id": thread}})
+        return (snapshot.values or {}).get("ticket")
+
     async def resume(self, thread: str, approval: Approval | dict[str, Any], runner: CheckRunner,
                      actions: ActionRunner) -> Diagnosis:
         """Continue a diagnosis waiting for approval. Refuses an invalid approval before touching the graph."""
@@ -363,6 +396,39 @@ class Diagnoser:
             proposal=waiting[0] if waiting else values.get("proposal"),
             approval=values.get("approval"), action=values.get("action"), gap=values.get("gap"),
         )
+
+
+def step_events(chunk: dict[str, Any]) -> list[dict[str, Any]]:
+    """One graph update, as events the console can draw. Check results lose personal fields."""
+    events = []
+    for node, update in chunk.items():
+        if node == "__interrupt__":
+            for item in update:
+                events.append({"step": "approval_needed", "proposal": item.value})
+            continue
+        update = update or {}
+        if node == "plan":
+            events.append({"step": "plan", "next_check": update.get("next_check")})
+        elif node == "check":
+            last = (update.get("checks") or [{}])[-1]
+            events.append({"step": "check", "tool": last.get("tool"), "arguments": last.get("arguments"),
+                           "ok": last.get("ok"), "result": tracing.clean(last.get("result"))})
+        elif node == "decide":
+            outcome = update.get("outcome") or {}
+            events.append({"step": "decide", "cause": outcome.get("cause"), "stop": outcome.get("stop"),
+                           "reason": outcome.get("reason"), "requested_check": update.get("next_check")})
+        elif node == "flag_gap" and update.get("gap"):
+            g = update["gap"]
+            events.append({"step": "gap", "kind": g["kind"], "findings": g["findings"], "missing": g["missing"],
+                           "count": g["count"]})
+        elif node == "approve":
+            a = update.get("approval") or {}
+            events.append({"step": "approval", "action": a.get("action"), "approver": a.get("approver"),
+                           "reason": a.get("reason")})
+        elif node == "act":
+            act = update.get("action") or {}
+            events.append({"step": "act", "tool": act.get("tool"), "result": tracing.clean(act.get("result"))})
+    return events
 
 
 def _action_for(state: State, cause: str | None) -> str | None:
