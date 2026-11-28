@@ -329,3 +329,68 @@ def test_spend_survives_a_restart_in_postgres():
     second = PostgresSpend(url)
     assert second.add(day, 0.5) == pytest.approx(0.75) and second.total(day) == pytest.approx(0.75)
     second.conn.execute("DELETE FROM assist_spend WHERE day = %s", (day,))
+
+
+# ── Starting the live copilot (#68) ─────────────────────────────────────
+
+
+@pytest.fixture
+def fresh(monkeypatch):
+    """The module's real copilot() with a stand-in build, and its state reset around the test."""
+    monkeypatch.setattr(api, "_copilot", None)
+    monkeypatch.setattr(api, "_failed", None)
+    monkeypatch.setattr(api, "_building", __import__("asyncio").Lock())
+    return monkeypatch
+
+
+def test_concurrent_requests_share_one_build(fresh):
+    import asyncio
+
+    builds = []
+
+    async def build():
+        builds.append(1)
+        await asyncio.sleep(0.05)
+        return "the copilot"
+
+    fresh.setattr(api, "build", build)
+
+    async def three():
+        return await asyncio.gather(api.copilot(), api.copilot(), api.copilot())
+
+    assert asyncio.run(three()) == ["the copilot"] * 3 and len(builds) == 1
+    assert api.state() == {"live": "ready"}
+
+
+def test_a_failed_build_answers_503_and_is_not_retried_for_a_minute(fresh):
+    import asyncio
+
+    from fastapi import HTTPException
+
+    calls = []
+
+    async def build():
+        calls.append(1)
+        raise ConnectionError("postgresql://demo:hunter2@db.internal:5432/x refused")
+
+    fresh.setattr(api, "build", build)
+    for _ in range(2):
+        with pytest.raises(HTTPException) as caught:
+            asyncio.run(api.copilot())
+        assert caught.value.status_code == 503 and "ConnectionError" in caught.value.detail
+    assert len(calls) == 1 and api.state() == {"live": "failed", "error": "ConnectionError"}
+    assert "hunter2" not in api._scrub("postgresql://demo:hunter2@db.internal:5432/x refused")
+
+
+def test_sign_in_cards_and_status_answer_without_building(fresh):
+    async def build():
+        raise AssertionError("the cards must not wait for the copilot")
+
+    fresh.setattr(api, "build", build)
+    app = FastAPI()
+    app.include_router(api.router, prefix="/api/v1")
+    client = TestClient(app)
+    cards = client.get("/api/v1/assist/scenarios", headers=AUTH)
+    assert cards.status_code == 200 and len(cards.json()) == 12
+    assert client.get("/api/v1/assist/status", headers=AUTH).json() == {"live": "idle"}
+    assert client.get("/api/v1/assist/status").status_code in (401, 403)

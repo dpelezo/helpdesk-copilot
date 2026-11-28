@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 from app.api.assist import copilot  # noqa: E402  (needs the env loaded above)
 from app.api.assist import router as assist_router  # noqa: E402
@@ -19,9 +20,8 @@ log = logging.getLogger("helpdesk")
 async def _warm() -> None:
     try:
         await copilot()
-        log.info("copilot ready")
-    except Exception as error:  # the first request will retry and report it
-        log.warning("copilot warm-up failed: %s", type(error).__name__)
+    except Exception:  # logged by copilot(); requests retry it after a minute
+        pass
 
 
 @asynccontextmanager
