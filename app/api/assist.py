@@ -22,6 +22,7 @@ import os
 import re
 import time
 from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack
 from functools import lru_cache
 from typing import Any
 
@@ -182,8 +183,6 @@ async def approve(thread: str, body: dict[str, Any], service: Copilot = Depends(
 
 async def build() -> Copilot:  # pragma: no cover - wires real services; exercised by the deploy smoke checks (#68)
     """The real copilot: Telnyx, the published graph in Neo4j, Postgres checkpoints and gaps."""
-    from contextlib import AsyncExitStack
-
     from app.copilot import DailyBudget, MemorySpend, PostgresSpend, Prices
     from app.diagnosis.agent import Diagnoser
     from app.diagnosis.gaps import open_store
@@ -213,10 +212,27 @@ async def build() -> Copilot:  # pragma: no cover - wires real services; exercis
                 open_store(), budget)
 
     client, retriever, answerer, gaps, budget = await asyncio.to_thread(blocking)
-    stack = AsyncExitStack()
-    saver = await stack.enter_async_context(checkpointer())
+    saver = await open_checkpointer(checkpointer)
     log.info("copilot ready")
     return Copilot(client, retriever, answerer, Diagnoser(client, checkpointer=saver), gaps, budget)
+
+
+# Resources that live as long as the process. Held here, at module level, on purpose: an exit stack
+# local to build() was garbage-collected when build() returned, and asyncio then closed the
+# checkpointer it held, so every later ticket failed (OperationalError, then PoolClosed; #68).
+_resources = AsyncExitStack()
+
+
+async def open_checkpointer(factory=None):
+    """The diagnosis checkpointer, kept open until ``close()`` at shutdown."""
+    if factory is None:
+        from app.diagnosis.store import checkpointer as factory
+    return await _resources.enter_async_context(factory())
+
+
+async def close() -> None:
+    """Shutdown: close what ``open_checkpointer`` opened."""
+    await _resources.aclose()
 
 
 def daily_cap() -> float | None:

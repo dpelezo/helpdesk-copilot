@@ -440,3 +440,49 @@ def test_the_neo4j_user_comes_from_either_name(monkeypatch, env, user):
     monkeypatch.setattr(neo4j.GraphDatabase, "driver", lambda uri, auth: seen.update(auth=auth))
     publish.connect()
     assert seen["auth"][0] == user
+
+
+def _postgres_url():
+    import os
+
+    url = os.getenv("CHECKPOINT_DB_URL")
+    if not url:
+        if os.getenv("REQUIRE_POSTGRES_TESTS") == "1":
+            pytest.fail("REQUIRE_POSTGRES_TESTS=1 but CHECKPOINT_DB_URL is not set")
+        pytest.skip("no Postgres here: set CHECKPOINT_DB_URL")
+    return url
+
+
+def test_the_checkpointer_outlives_the_function_that_opened_it():
+    """The live failure (#68): build() opened the checkpointer in a local exit stack; once build()
+    returned, garbage collection closed it, and every later ticket failed with PoolClosed."""
+    import asyncio
+    import gc
+    from contextlib import AsyncExitStack
+
+    from psycopg_pool import PoolClosed
+
+    from app.diagnosis.store import checkpointer
+
+    url = _postgres_url()
+    config = {"configurable": {"thread_id": "never-written", "checkpoint_ns": ""}}
+
+    async def the_old_way():
+        stack = AsyncExitStack()  # local: unreachable once this returns
+        return await stack.enter_async_context(checkpointer(url))
+
+    async def run():
+        lost = await the_old_way()
+        gc.collect()
+        await asyncio.sleep(0.05)  # asyncio's finaliser closes the abandoned context
+        with pytest.raises(PoolClosed):
+            await lost.aget_tuple(config)
+
+        api._resources = AsyncExitStack()
+        kept = await api.open_checkpointer(lambda: checkpointer(url))
+        gc.collect()
+        await asyncio.sleep(0.05)
+        assert await kept.aget_tuple(config) is None  # still open
+        await api.close()
+
+    asyncio.run(run())
