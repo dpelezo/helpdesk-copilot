@@ -1,0 +1,14 @@
+# Never in the image: secrets, history, the console (deployed separately), local data and caches
+.env
+.env.*
+!.env.example
+.git
+.github
+console/
+docs/
+reports/
+data/
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.venv

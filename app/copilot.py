@@ -9,8 +9,9 @@ the eval) or free text from an employee (the healthy mock company), and yields e
 ``Copilot.approve`` resumes a diagnosis waiting at the policy gate. Nothing touches a real
 system: every check and every account change runs against the generated company.
 
-Guards: a daily token cap (``DailyBudget``) shared by every request, and a per-client rate limit
-(``RateLimiter``). Both live in memory, which suits one demo instance (#68).
+Guards: a daily dollar cap on model spend (``DailyBudget``) shared by every request, kept in
+Postgres when it is configured so a restart does not reset it, and a per-client rate limit
+(``RateLimiter``, in memory, which suits one demo instance; see #68).
 """
 
 from __future__ import annotations
@@ -40,28 +41,79 @@ class Refused(Exception):
         self.status = status
 
 
+@dataclass(frozen=True)
+class Prices:
+    """Dollars per million tokens. The defaults sit at the top of Telnyx's published GLM-5.2 rates,
+    so the cap errs toward stopping early. Set ``ASSIST_PRICE_*`` from your invoice."""
+
+    input_per_m: float = 2.00
+    output_per_m: float = 4.40
+
+    def cost(self, prompt: int, completion: int) -> float:
+        return (max(prompt, 0) * self.input_per_m + max(completion, 0) * self.output_per_m) / 1_000_000
+
+
+class MemorySpend:
+    """Spend per UTC day, in memory: for tests and local runs."""
+
+    def __init__(self) -> None:
+        self._days: dict[date, float] = {}
+
+    def total(self, day: date) -> float:
+        return self._days.get(day, 0.0)
+
+    def add(self, day: date, usd: float) -> float:
+        self._days[day] = self.total(day) + usd
+        return self._days[day]
+
+
+class PostgresSpend:
+    """Spend per UTC day in Postgres, beside the checkpoints, so a restart or redeploy keeps it."""
+
+    DDL = "CREATE TABLE IF NOT EXISTS assist_spend (day DATE PRIMARY KEY, usd NUMERIC(12, 6) NOT NULL DEFAULT 0)"
+
+    def __init__(self, url: str):
+        import psycopg
+
+        self.conn = psycopg.connect(url, autocommit=True)
+        self.conn.execute(self.DDL)
+
+    def total(self, day: date) -> float:
+        row = self.conn.execute("SELECT usd FROM assist_spend WHERE day = %s", (day,)).fetchone()
+        return float(row[0]) if row else 0.0
+
+    def add(self, day: date, usd: float) -> float:
+        row = self.conn.execute("INSERT INTO assist_spend (day, usd) VALUES (%s, %s) ON CONFLICT (day) "
+                                "DO UPDATE SET usd = assist_spend.usd + EXCLUDED.usd RETURNING usd", (day, usd)).fetchone()
+        return float(row[0])
+
+
 @dataclass
 class DailyBudget:
-    """Tokens all requests may spend per UTC day. ``limit=None`` means no cap."""
+    """Dollars all requests may spend on the model per UTC day. ``limit_usd=None`` means no cap."""
 
-    limit: int | None
-    day: date = field(default_factory=lambda: datetime.now(UTC).date())
-    used: int = 0
+    limit_usd: float | None
+    prices: Prices = field(default_factory=Prices)
+    store: MemorySpend | PostgresSpend = field(default_factory=MemorySpend)
 
-    def _roll(self) -> None:
-        today = datetime.now(UTC).date()
-        if today != self.day:
-            self.day, self.used = today, 0
+    @staticmethod
+    def today() -> date:
+        return datetime.now(UTC).date()
+
+    @property
+    def used(self) -> float:
+        """Today's spend in dollars."""
+        return self.store.total(self.today())
 
     def check(self) -> None:
-        self._roll()
-        if self.limit is not None and self.used >= self.limit:
+        if self.limit_usd is not None and self.used >= self.limit_usd:
             raise Refused("The demo has used today's model budget and is resting until tomorrow (UTC). "
                           "Replay mode still works.", status=429)
 
-    def spend(self, tokens: int) -> None:
-        self._roll()
-        self.used += max(tokens, 0)
+    def spend(self, prompt: int, completion: int) -> None:
+        cost = self.prices.cost(prompt, completion)
+        if cost > 0:
+            self.store.add(self.today(), cost)
 
 
 @dataclass
@@ -103,8 +155,14 @@ class Copilot:
         self.tickets = {t.id: t for split in ("tuning", "heldout")
                         for t in ticket_set.generate_split(split, self.company)}
 
-    def _used(self) -> int:
-        return int(getattr(self.model, "used", 0))
+    def _used(self) -> tuple[int, int]:
+        """The shared client's running prompt and completion totals. Requests running at the same
+        time each see the other's tokens, so concurrent spend is counted twice: the cap errs early."""
+        return int(getattr(self.model, "prompt_tokens", 0)), int(getattr(self.model, "completion_tokens", 0))
+
+    async def _spend(self, before: tuple[int, int]) -> None:
+        after = self._used()
+        await asyncio.to_thread(self.budget.spend, after[0] - before[0], after[1] - before[1])
 
     def resolve(self, req: Request) -> tuple[dict[str, str], Company]:
         """The ticket the copilot sees, and the company it runs against."""
@@ -138,7 +196,7 @@ class Copilot:
         return ticket_set.world_for(t, self.company) if t else self.company
 
     async def assist(self, req: Request):
-        self.budget.check()
+        await asyncio.to_thread(self.budget.check)
         ticket, world = self.resolve(req)
         thread = f"{ticket['id']}-{uuid.uuid4().hex[:8]}"
         before = self._used()
@@ -163,15 +221,19 @@ class Copilot:
                                                          thread, ActionRunner(world), got.issues, self.gaps):
                     yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
         finally:
-            self.budget.spend(self._used() - before)
+            await self._spend(before)
 
     async def approve(self, thread: str, approval: dict[str, Any]):
         ticket = await self.diagnoser.ticket_of(thread)
         if ticket is None:
             raise Refused(f"no diagnosis {thread}", status=404)
         world = self.world_for(ticket["id"])
-        async for event in self.diagnoser.stream_resume(thread, approval, CheckRunner(world), ActionRunner(world)):
-            yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
+        before = self._used()  # no model call today, but anything added after the gate is counted
+        try:
+            async for event in self.diagnoser.stream_resume(thread, approval, CheckRunner(world), ActionRunner(world)):
+                yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
+        finally:
+            await self._spend(before)
 
     def _final(self, d: Diagnosis, ticket_id: str) -> dict[str, Any]:
         """The last event. For a planted problem it reveals the cause, after the diagnosis: the model never sees it."""

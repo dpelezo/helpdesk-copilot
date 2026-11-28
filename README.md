@@ -70,7 +70,7 @@ docker compose up --build
 
 Tracing is optional: set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` for one Langfuse trace per ticket (routing, retrieval, every check with its result, each model call's tokens and latency, the diagnosis, any approval). Prompts and replies are traced only with `TRACE_CONTENT=1`; keys never are.
 
-`TELNYX_API_KEY`, `API_KEYS`, `NEO4J_PASSWORD`, `POSTGRES_USER` and `POSTGRES_PASSWORD` (Temporal's database) have no defaults and must be set in `.env`. The worker runs the review workflow; the Temporal UI is on port 8080. Deployment (CD) is added back once the copilot is ready to ship.
+`TELNYX_API_KEY`, `API_KEYS`, `NEO4J_PASSWORD`, `POSTGRES_USER` and `POSTGRES_PASSWORD` (Temporal's database) have no defaults and must be set in `.env`. The worker runs the review workflow; the Temporal UI is on port 8080. The public demo runs the console on Vercel and the API on Railway, with a $1-a-day model cap: see [docs/deploy.md](docs/deploy.md).
 
 ## Contributing
 
