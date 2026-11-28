@@ -15,9 +15,14 @@ visitor's address in ``X-Client-IP``. The API trusts that header only when
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import os
+import re
+import time
 from collections.abc import AsyncIterator
+from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Security
@@ -31,16 +36,50 @@ from app.diagnosis.gate import Approval
 
 router = APIRouter(prefix="/assist", tags=["Assist"], dependencies=[Security(verify_api_key)])
 
+log = logging.getLogger("helpdesk.assist")
+
 _copilot: Copilot | None = None
+_building = asyncio.Lock()
+_failed: tuple[float, str] | None = None  # when the last build failed, and the error's type
+RETRY_AFTER = 60.0  # seconds before a failed build is tried again
 _limiter = RateLimiter(int(os.environ.get("ASSIST_PER_MINUTE", "6")))
 
 
 async def copilot() -> Copilot:
-    """The service, built once from the environment. Tests override this dependency."""
-    global _copilot
-    if _copilot is None:
-        _copilot = await build()
+    """The service, built once from the environment. Tests override this dependency.
+
+    One build at a time: the startup warm-up and the first requests share it. A failed build
+    answers 503 at once for a minute instead of every request retrying it."""
+    global _copilot, _failed
+    if _copilot is not None:
+        return _copilot
+    if _failed and time.monotonic() - _failed[0] < RETRY_AFTER:
+        raise HTTPException(503, f"The live copilot could not start ({_failed[1]}). Replay still works.")
+    async with _building:
+        if _copilot is None:
+            try:
+                _copilot = await build()
+                _failed = None
+            except Exception as error:
+                _failed = (time.monotonic(), type(error).__name__)
+                log.error("copilot build failed: %s: %s", type(error).__name__, _scrub(str(error)))
+                raise HTTPException(503, f"The live copilot could not start ({type(error).__name__}). "
+                                         "Replay still works.") from error
     return _copilot
+
+
+def _scrub(text: str) -> str:
+    """An error message without credentials in any URL it quotes (postgresql://user:pass@host)."""
+    return re.sub(r"://[^/@\s]+@", "://***@", text)[:300]
+
+
+def state() -> dict[str, Any]:
+    """Whether live mode can answer now: ready, starting, or failed (and why, by error type only)."""
+    if _copilot is not None:
+        return {"live": "ready"}
+    if _failed:
+        return {"live": "failed", "error": _failed[1]}
+    return {"live": "starting" if _building.locked() else "idle"}
 
 
 def limiter() -> RateLimiter:
@@ -94,10 +133,28 @@ async def _first(stream: AsyncIterator[dict[str, Any]]) -> tuple[dict[str, Any],
     return first, rest()
 
 
+@lru_cache(maxsize=1)
+def _cards() -> list[dict[str, Any]]:
+    from app.mock import tickets as ticket_set
+    from app.mock.company import generate
+    from app.scenarios import cards
+
+    company = generate()
+    tickets = {t.id: t for split in ("tuning", "heldout") for t in ticket_set.generate_split(split, company)}
+    return cards(company, tickets)
+
+
 @router.get("/scenarios")
-async def scenarios(service: Copilot = Depends(copilot)) -> list[dict[str, Any]]:
-    """The demo's sign-in cards: fictitious employees with a planted problem, never its cause."""
-    return service.scenarios()
+async def scenarios() -> list[dict[str, Any]]:
+    """The demo's sign-in cards: fictitious employees with a planted problem, never its cause.
+    Generated, so they answer at once, without waiting for the copilot to start."""
+    return _cards()
+
+
+@router.get("/status")
+async def status() -> dict[str, Any]:
+    """For the console: is live mode ready, still starting, or failed?"""
+    return state()
 
 
 @router.post("")
@@ -135,18 +192,29 @@ async def build() -> Copilot:  # pragma: no cover - wires real services; exercis
     from app.llm import ChatClient
     from app.retrieval.vectors import CachedEmbedder
 
-    client = ChatClient.from_env()
-    embed = CachedEmbedder(client, client.embed_model or "")
-    store = GraphStore(connect())
-    prepare(store, embed, client.embed_model or "")  # publishes and embeds the catalog graph once
+    def blocking():
+        """Network and database setup with blocking clients: run off the event loop, so /health and
+        every other request keep answering while it works."""
+        cap = daily_cap()  # first, so a missing cap fails before anything is spent
+        client = ChatClient.from_env()
+        if not client.embed_model:
+            raise RuntimeError("set LLM_EMBED_MODEL")
+        embed = CachedEmbedder(client, client.embed_model)
+        store = GraphStore(connect())
+        log.info("publishing and embedding the catalog graph")
+        prepare(store, embed, client.embed_model)  # a no-op once the catalog is published and embedded
+        url = os.environ.get("CHECKPOINT_DB_URL")
+        budget = DailyBudget(cap, Prices(float(os.environ.get("ASSIST_PRICE_INPUT_PER_M", "2.00")),
+                                         float(os.environ.get("ASSIST_PRICE_OUTPUT_PER_M", "4.40"))),
+                             PostgresSpend(url) if url else MemorySpend())
+        return (client, GraphRetriever(store, embed, client.embed_model), PolicyAnswerer(client, embed),
+                open_store(), budget)
+
+    client, retriever, answerer, gaps, budget = await asyncio.to_thread(blocking)
     stack = AsyncExitStack()
     saver = await stack.enter_async_context(checkpointer())
-    url = os.environ.get("CHECKPOINT_DB_URL")
-    budget = DailyBudget(daily_cap(), Prices(float(os.environ.get("ASSIST_PRICE_INPUT_PER_M", "2.00")),
-                                             float(os.environ.get("ASSIST_PRICE_OUTPUT_PER_M", "4.40"))),
-                         PostgresSpend(url) if url else MemorySpend())
-    return Copilot(client, GraphRetriever(store, embed, client.embed_model or ""), PolicyAnswerer(client, embed),
-                   Diagnoser(client, checkpointer=saver), open_store(), budget)
+    log.info("copilot ready")
+    return Copilot(client, retriever, answerer, Diagnoser(client, checkpointer=saver), gaps, budget)
 
 
 def daily_cap() -> float | None:
