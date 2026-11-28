@@ -1,0 +1,586 @@
+{
+  "eval": "supervisor routing and cited policy answers",
+  "model": "zai-org/GLM-5.2",
+  "split": "tuning",
+  "date": "2026-11-28",
+  "settings": {
+    "policy_k": 3,
+    "low_confidence_goes_to": "troubleshoot"
+  },
+  "policy": {
+    "questions": 8,
+    "routing_accuracy": 87.5,
+    "citation_correct": 100.0,
+    "extra_citations": 1,
+    "invented_citations": 0,
+    "fact_coverage": 100.0,
+    "fully_correct": 87.5,
+    "errors": 0,
+    "per_topic": {
+      "Devices": 100.0,
+      "Printing": 75.0
+    },
+    "wrong": [
+      "PQ-029"
+    ]
+  },
+  "routing": {
+    "items": 28,
+    "accuracy": 96.4,
+    "by_expected": {
+      "policy": 87.5,
+      "troubleshoot": 100.0
+    },
+    "confusion": {
+      "policy -> policy": 7,
+      "policy -> troubleshoot": 1,
+      "troubleshoot -> troubleshoot": 20
+    },
+    "wrong": [
+      "PQ-029"
+    ]
+  },
+  "routing_questions_only": {
+    "items": 8,
+    "accuracy": 87.5,
+    "by_expected": {
+      "policy": 87.5
+    },
+    "confusion": {
+      "policy -> policy": 7,
+      "policy -> troubleshoot": 1
+    },
+    "wrong": [
+      "PQ-029"
+    ]
+  },
+  "routing_tickets_only": {
+    "items": 20,
+    "accuracy": 100.0,
+    "by_expected": {
+      "troubleshoot": 100.0
+    },
+    "confusion": {
+      "troubleshoot -> troubleshoot": 20
+    },
+    "wrong": []
+  },
+  "low_confidence": [],
+  "tokens_per_item": 620,
+  "rows": [
+    {
+      "id": "PQ-023",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about a recommended guideline for disk space maintenance, and nothing is currently broken.",
+        "prompt_tokens": 130,
+        "completion_tokens": 379,
+        "error": null
+      },
+      "answer": {
+        "answer": "You should keep at least 15% of your disk free, and save work files to company cloud storage rather than the desktop or downloads folder [dev-2]. If the disk is nearly full, clear downloads first and ask the helpdesk before deleting anything you are unsure about [dev-2].",
+        "citations": [
+          "dev-2"
+        ],
+        "retrieved": [
+          "dev-2",
+          "mail-1",
+          "dev-3"
+        ],
+        "prompt_tokens": 317,
+        "completion_tokens": 136,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "dev-2"
+      ],
+      "must_mention": [
+        "15%"
+      ]
+    },
+    {
+      "id": "PQ-024",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking for the proper procedure and rules to follow after a security incident involving a stolen device.",
+        "prompt_tokens": 131,
+        "completion_tokens": 468,
+        "error": null
+      },
+      "answer": {
+        "answer": "Report the stolen laptop to the helpdesk within 1 hour. IT locks and remotely wipes it.",
+        "citations": [
+          "dev-4"
+        ],
+        "retrieved": [
+          "dev-4",
+          "dev-3",
+          "mail-2"
+        ],
+        "prompt_tokens": 312,
+        "completion_tokens": 210,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "dev-4"
+      ],
+      "must_mention": [
+        "within 1 hour",
+        "remotely wipes"
+      ]
+    },
+    {
+      "id": "PQ-025",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about the company procedure and allowance for getting a replacement device while their laptop is being repaired.",
+        "prompt_tokens": 135,
+        "completion_tokens": 363,
+        "error": null
+      },
+      "answer": {
+        "answer": "Yes, according to the handbook, a loaner laptop is available within 1 business day when your laptop needs hardware service [dev-3]. Hardware repairs are done only by IT, so you can use the loaner while your device is being repaired [dev-3].",
+        "citations": [
+          "dev-3"
+        ],
+        "retrieved": [
+          "dev-3",
+          "dev-4",
+          "sw-2"
+        ],
+        "prompt_tokens": 303,
+        "completion_tokens": 228,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "dev-3"
+      ],
+      "must_mention": [
+        "loaner laptop",
+        "1 business day"
+      ]
+    },
+    {
+      "id": "PQ-026",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about the rules or criteria that define a device as non-compliant, rather than reporting a specific issue.",
+        "prompt_tokens": 129,
+        "completion_tokens": 344,
+        "error": null
+      },
+      "answer": {
+        "answer": "A device is marked non-compliant if it has updates pending for more than 14 days, or if its antivirus definitions are more than 7 days old [sw-3]. Additionally, every device must have disk encryption on, current antivirus definitions, and current updates to remain compliant [dev-1].",
+        "citations": [
+          "dev-1",
+          "sw-3"
+        ],
+        "retrieved": [
+          "dev-1",
+          "sw-3",
+          "sw-4"
+        ],
+        "prompt_tokens": 290,
+        "completion_tokens": 307,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "dev-1"
+      ],
+      "must_mention": [
+        "disk encryption",
+        "antivirus definitions"
+      ]
+    },
+    {
+      "id": "PQ-027",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about which printers are available for use, which is a question about what is allowed or how access works, not a report of something broken.",
+        "prompt_tokens": 130,
+        "completion_tokens": 144,
+        "error": null
+      },
+      "answer": {
+        "answer": "The warehouse has one printer you can use, which is PRN-WH-1 [prn-1]. Note that remote staff cannot print to office printers [prn-1].",
+        "citations": [
+          "prn-1"
+        ],
+        "retrieved": [
+          "prn-1",
+          "prn-3",
+          "prn-2"
+        ],
+        "prompt_tokens": 294,
+        "completion_tokens": 167,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "prn-1"
+      ],
+      "must_mention": [
+        "PRN-WH-1"
+      ]
+    },
+    {
+      "id": "PQ-028",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about a time limit rule for confidential print jobs, not reporting a broken service or error.",
+        "prompt_tokens": 134,
+        "completion_tokens": 86,
+        "error": null
+      },
+      "answer": {
+        "answer": "You must collect a confidential print job within 10 minutes after badging in at the printer. Unreleased jobs are deleted after 24 hours. [prn-2]",
+        "citations": [
+          "prn-2"
+        ],
+        "retrieved": [
+          "prn-2",
+          "sw-2",
+          "vpn-2"
+        ],
+        "prompt_tokens": 312,
+        "completion_tokens": 122,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "prn-2"
+      ],
+      "must_mention": [
+        "10 minutes"
+      ]
+    },
+    {
+      "id": "PQ-029",
+      "kind": "question",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a malfunctioning device (a paper jam) that requires fixing.",
+        "prompt_tokens": 133,
+        "completion_tokens": 462,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, you should not call IT for a paper jam. You should clear paper jams by following the steps on the printer's panel [prn-3]. However, if the printer shows as offline, you should report it to the helpdesk [prn-3].",
+        "citations": [
+          "prn-3"
+        ],
+        "retrieved": [
+          "prn-3",
+          "prn-1",
+          "prn-2"
+        ],
+        "prompt_tokens": 297,
+        "completion_tokens": 516,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "prn-3"
+      ],
+      "must_mention": [
+        "steps on the printer's panel"
+      ]
+    },
+    {
+      "id": "PQ-030",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about whether a capability is allowed, not reporting something broken.",
+        "prompt_tokens": 133,
+        "completion_tokens": 117,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, remote staff cannot print to office printers [prn-1]. The handbook does not provide any exception for working from home.",
+        "citations": [
+          "prn-1"
+        ],
+        "retrieved": [
+          "prn-1",
+          "prn-3",
+          "vpn-4"
+        ],
+        "prompt_tokens": 295,
+        "completion_tokens": 291,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "prn-1"
+      ],
+      "must_mention": [
+        "cannot print"
+      ]
+    },
+    {
+      "id": "TU-001",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a system warning about low disk space that requires technical diagnosis and resolution.",
+        "prompt_tokens": 144,
+        "completion_tokens": 341,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-002",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a failing app update that requires technical diagnosis and resolution.",
+        "prompt_tokens": 157,
+        "completion_tokens": 254,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-003",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a technical failure where they cannot save files due to a lack of storage space.",
+        "prompt_tokens": 159,
+        "completion_tokens": 371,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-004",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a technical failure where they cannot save files due to a lack of storage space, which requires diagnosing and resolving.",
+        "prompt_tokens": 159,
+        "completion_tokens": 402,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-005",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a technical failure where they cannot save files due to a lack of storage space.",
+        "prompt_tokens": 160,
+        "completion_tokens": 356,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-006",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a malfunctioning device that requires immediate diagnosis and repair.",
+        "prompt_tokens": 158,
+        "completion_tokens": 221,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-007",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a failure when trying to update an application and needs technical assistance to diagnose the issue.",
+        "prompt_tokens": 163,
+        "completion_tokens": 362,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-008",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific failure where an application update is not installing, which requires diagnostic troubleshooting.",
+        "prompt_tokens": 146,
+        "completion_tokens": 325,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-009",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a failing app update that requires technical diagnosis and resolution.",
+        "prompt_tokens": 143,
+        "completion_tokens": 293,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-010",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a failing app update that requires technical diagnosis.",
+        "prompt_tokens": 157,
+        "completion_tokens": 342,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-011",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a device failure where the printer is not responding to print jobs and requires technical diagnosis.",
+        "prompt_tokens": 157,
+        "completion_tokens": 328,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-012",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a storage error preventing them from saving files, which requires technical diagnosis and intervention.",
+        "prompt_tokens": 159,
+        "completion_tokens": 353,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-013",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user reports an app failing to install an update, which is a broken functionality requiring diagnosis.",
+        "prompt_tokens": 163,
+        "completion_tokens": 67,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-014",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a broken device that requires diagnosis and repair.",
+        "prompt_tokens": 144,
+        "completion_tokens": 312,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-015",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific issue where print jobs are failing to execute and need technical diagnosis.",
+        "prompt_tokens": 142,
+        "completion_tokens": 373,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-016",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a printing failure where jobs are not completing and requires technical diagnosis to resolve.",
+        "prompt_tokens": 158,
+        "completion_tokens": 346,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-017",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting that an application update is failing to install, which requires diagnosing a technical issue.",
+        "prompt_tokens": 148,
+        "completion_tokens": 336,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-018",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a disk space warning that needs immediate technical diagnosis and resolution to meet their deadline.",
+        "prompt_tokens": 160,
+        "completion_tokens": 343,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-019",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a malfunction where print jobs are not completing, which requires diagnosing the issue.",
+        "prompt_tokens": 142,
+        "completion_tokens": 351,
+        "error": null
+      }
+    },
+    {
+      "id": "TU-020",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a technical issue where they cannot save files due to a lack of storage space.",
+        "prompt_tokens": 159,
+        "completion_tokens": 380,
+        "error": null
+      }
+    }
+  ],
+  "tokens": {
+    "calls": 44,
+    "prompt_tokens": 6656,
+    "completion_tokens": 10796,
+    "budget": 250000
+  }
+}

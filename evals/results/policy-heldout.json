@@ -1,0 +1,2034 @@
+{
+  "eval": "supervisor routing and cited policy answers",
+  "model": "zai-org/GLM-5.2",
+  "split": "heldout",
+  "date": "2026-11-28",
+  "settings": {
+    "policy_k": 3,
+    "low_confidence_goes_to": "troubleshoot"
+  },
+  "policy": {
+    "questions": 22,
+    "routing_accuracy": 81.8,
+    "citation_correct": 95.5,
+    "extra_citations": 3,
+    "invented_citations": 0,
+    "fact_coverage": 90.0,
+    "fully_correct": 68.2,
+    "errors": 0,
+    "per_topic": {
+      "Email and phishing": 40.0,
+      "Passwords and sign-in": 66.7,
+      "Software": 60.0,
+      "VPN and remote work": 100.0
+    },
+    "wrong": [
+      "PQ-004",
+      "PQ-006",
+      "PQ-015",
+      "PQ-016",
+      "PQ-019",
+      "PQ-020",
+      "PQ-022"
+    ]
+  },
+  "routing": {
+    "items": 122,
+    "accuracy": 96.7,
+    "by_expected": {
+      "policy": 81.8,
+      "troubleshoot": 100.0
+    },
+    "confusion": {
+      "policy -> policy": 18,
+      "policy -> troubleshoot": 4,
+      "troubleshoot -> troubleshoot": 100
+    },
+    "wrong": [
+      "PQ-004",
+      "PQ-015",
+      "PQ-019",
+      "PQ-022"
+    ]
+  },
+  "routing_questions_only": {
+    "items": 22,
+    "accuracy": 81.8,
+    "by_expected": {
+      "policy": 81.8
+    },
+    "confusion": {
+      "policy -> policy": 18,
+      "policy -> troubleshoot": 4
+    },
+    "wrong": [
+      "PQ-004",
+      "PQ-015",
+      "PQ-019",
+      "PQ-022"
+    ]
+  },
+  "routing_tickets_only": {
+    "items": 100,
+    "accuracy": 100.0,
+    "by_expected": {
+      "troubleshoot": 100.0
+    },
+    "confusion": {
+      "troubleshoot -> troubleshoot": 100
+    },
+    "wrong": []
+  },
+  "low_confidence": [],
+  "tokens_per_item": 578,
+  "rows": [
+    {
+      "id": "PQ-001",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about password rules and reuse policies, not reporting a broken system or error.",
+        "prompt_tokens": 139,
+        "completion_tokens": 85,
+        "error": null
+      },
+      "answer": {
+        "answer": "Your password expires every 90 days, and the last 10 passwords cannot be reused [pw-1]. You should change it yourself at the self-service portal before it expires, as the portal reminds you 14 days ahead [pw-1].",
+        "citations": [
+          "pw-1"
+        ],
+        "retrieved": [
+          "pw-1",
+          "pw-3",
+          "pw-2"
+        ],
+        "prompt_tokens": 468,
+        "completion_tokens": 296,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "pw-1"
+      ],
+      "must_mention": [
+        "90 days",
+        "last 10"
+      ]
+    },
+    {
+      "id": "PQ-002",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about password requirements, which is a question about company rules, not a broken system or error.",
+        "prompt_tokens": 131,
+        "completion_tokens": 90,
+        "error": null
+      },
+      "answer": {
+        "answer": "Passwords must be at least 14 characters long [pw-1].",
+        "citations": [
+          "pw-1"
+        ],
+        "retrieved": [
+          "pw-1",
+          "pw-2",
+          "pw-3"
+        ],
+        "prompt_tokens": 460,
+        "completion_tokens": 76,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "pw-1"
+      ],
+      "must_mention": [
+        "14 characters"
+      ]
+    },
+    {
+      "id": "PQ-003",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about an account lockout rule, not reporting an actual lockout or error.",
+        "prompt_tokens": 132,
+        "completion_tokens": 83,
+        "error": null
+      },
+      "answer": {
+        "answer": "After 5 failed sign-in attempts the account locks, and only the IT helpdesk can unlock it after verifying your identity [pw-2].",
+        "citations": [
+          "pw-2"
+        ],
+        "retrieved": [
+          "pw-2",
+          "pw-1",
+          "pw-3"
+        ],
+        "prompt_tokens": 461,
+        "completion_tokens": 101,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "pw-2"
+      ],
+      "must_mention": [
+        "5 failed"
+      ]
+    },
+    {
+      "id": "PQ-004",
+      "kind": "question",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user's authenticator is not functioning on their new phone and needs to be set up again, which requires diagnosing and resolving a broken MFA configuration.",
+        "prompt_tokens": 137,
+        "completion_tokens": 177,
+        "error": null
+      },
+      "answer": {
+        "answer": "If you get a new phone, the helpdesk resets MFA after verifying your identity, and you enrol again [pw-3]. Before the MFA reset, the helpdesk verifies who you are by calling you back on the phone number in the directory, or by written confirmation from your manager [pw-4].",
+        "citations": [
+          "pw-3",
+          "pw-4"
+        ],
+        "retrieved": [
+          "pw-3",
+          "pw-4",
+          "pw-2"
+        ],
+        "prompt_tokens": 445,
+        "completion_tokens": 280,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "pw-3",
+        "pw-4"
+      ],
+      "must_mention": [
+        "resets MFA",
+        "calling you back"
+      ]
+    },
+    {
+      "id": "PQ-005",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about an allowed authentication method and company policy rather than reporting a broken system or error.",
+        "prompt_tokens": 135,
+        "completion_tokens": 366,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, SMS codes are allowed only as a temporary method, for at most 30 days, and you must use the authenticator app instead [pw-3]. Finance staff and IT administrators use a hardware key [pw-3].",
+        "citations": [
+          "pw-3"
+        ],
+        "retrieved": [
+          "pw-3",
+          "pw-1",
+          "pw-4"
+        ],
+        "prompt_tokens": 440,
+        "completion_tokens": 171,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "pw-3"
+      ],
+      "must_mention": [
+        "30 days"
+      ]
+    },
+    {
+      "id": "PQ-006",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about the procedure and rules for unlocking an account rather than reporting a specific technical failure to be diagnosed.",
+        "prompt_tokens": 136,
+        "completion_tokens": 414,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, the helpdesk cannot unlock your account just by you replying to their email. Verification never happens by replying to an email or chat message alone; the helpdesk must verify your identity by calling you back on the phone number in the directory or by written confirmation from your manager before any account change, including an unlock [pw-4][pw-2].",
+        "citations": [
+          "pw-4",
+          "pw-2"
+        ],
+        "retrieved": [
+          "pw-4",
+          "pw-2",
+          "pw-3"
+        ],
+        "prompt_tokens": 444,
+        "completion_tokens": 311,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "pw-4",
+        "pw-2"
+      ],
+      "must_mention": [
+        "never happens by replying",
+        "verifying your identity"
+      ]
+    },
+    {
+      "id": "PQ-007",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about a requirement regarding VPN usage in the office, not reporting a problem that needs diagnosing.",
+        "prompt_tokens": 134,
+        "completion_tokens": 123,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, you do not need the VPN when working from the office. The handbook states that on the office Wi-Fi or a wired office connection you do not need it, and the VPN is required for internal systems only when you are outside a Kestrel Ridge office [vpn-1].",
+        "citations": [
+          "vpn-1"
+        ],
+        "retrieved": [
+          "vpn-1",
+          "vpn-4",
+          "vpn-2"
+        ],
+        "prompt_tokens": 314,
+        "completion_tokens": 367,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "vpn-1"
+      ],
+      "must_mention": [
+        "do not need it"
+      ]
+    },
+    {
+      "id": "PQ-008",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about the lifespan of a certificate, which is a question about IT policy or process rather than a request to fix a broken system.",
+        "prompt_tokens": 129,
+        "completion_tokens": 375,
+        "error": null
+      },
+      "answer": {
+        "answer": "Your VPN certificate is valid for 12 months, and the VPN client will warn you 30 days before it expires [vpn-2]. If it expires, the VPN will stop connecting and you will need to contact the helpdesk for a new one [vpn-2].",
+        "citations": [
+          "vpn-2"
+        ],
+        "retrieved": [
+          "vpn-2",
+          "pw-1",
+          "vpn-1"
+        ],
+        "prompt_tokens": 355,
+        "completion_tokens": 129,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "vpn-2"
+      ],
+      "must_mention": [
+        "12 months"
+      ]
+    },
+    {
+      "id": "PQ-009",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about supported software versions and IT standards, not reporting a specific failure or error.",
+        "prompt_tokens": 128,
+        "completion_tokens": 375,
+        "error": null
+      },
+      "answer": {
+        "answer": "Only VPN client versions offered in the software catalog are supported, and the gateway rejects versions older than 5.2. If your client is too old, you should update it from the catalog. [vpn-3]",
+        "citations": [
+          "vpn-3"
+        ],
+        "retrieved": [
+          "vpn-3",
+          "vpn-2",
+          "vpn-1"
+        ],
+        "prompt_tokens": 318,
+        "completion_tokens": 553,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "vpn-3"
+      ],
+      "must_mention": [
+        "older than 5.2"
+      ]
+    },
+    {
+      "id": "PQ-010",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The employee is asking whether using cafe Wi-Fi is permitted, which is a question about company policy rather than a troubleshooting issue.",
+        "prompt_tokens": 133,
+        "completion_tokens": 97,
+        "error": null
+      },
+      "answer": {
+        "answer": "Yes, you may work from a cafe's Wi-Fi, but only with the VPN connected [vpn-4]. Additionally, do not print or share your screen in public places [vpn-4]. The VPN should be used for internal systems whenever you are outside a Kestrel Ridge office [vpn-1].",
+        "citations": [
+          "vpn-4",
+          "vpn-1"
+        ],
+        "retrieved": [
+          "vpn-4",
+          "vpn-1",
+          "dev-3"
+        ],
+        "prompt_tokens": 315,
+        "completion_tokens": 553,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "vpn-4"
+      ],
+      "must_mention": [
+        "only with the VPN"
+      ]
+    },
+    {
+      "id": "PQ-011",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about how the certificate expiration notification process works, not reporting a current failure or error.",
+        "prompt_tokens": 133,
+        "completion_tokens": 113,
+        "error": null
+      },
+      "answer": {
+        "answer": "Yes, the VPN client warns you 30 days before your certificate expires [vpn-2]. If the certificate expires, the VPN will stop connecting and you will need to contact the helpdesk for a new one [vpn-2].",
+        "citations": [
+          "vpn-2"
+        ],
+        "retrieved": [
+          "vpn-2",
+          "pw-1",
+          "vpn-4"
+        ],
+        "prompt_tokens": 354,
+        "completion_tokens": 215,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "vpn-2"
+      ],
+      "must_mention": [
+        "30 days before"
+      ]
+    },
+    {
+      "id": "PQ-012",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about the approval process and rules for replacing a certificate rather than requesting technical troubleshooting.",
+        "prompt_tokens": 136,
+        "completion_tokens": 443,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, replacing an expired VPN certificate does not need the agent's approval. The handbook states that the helpdesk issues a new one, which does not need the agent's approval because it does not change your account [vpn-2].",
+        "citations": [
+          "vpn-2"
+        ],
+        "retrieved": [
+          "vpn-2",
+          "pw-1",
+          "vpn-3"
+        ],
+        "prompt_tokens": 367,
+        "completion_tokens": 179,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "vpn-2"
+      ],
+      "must_mention": [
+        "does not need the agent's approval"
+      ]
+    },
+    {
+      "id": "PQ-013",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about what is allowed regarding software installation, not reporting a broken system or error.",
+        "prompt_tokens": 135,
+        "completion_tokens": 85,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, you may not install software from a website. You must install software only from the software catalog, and staff do not have administrator rights [sw-1]. If the software you need is not in the catalog, you can request it using the software request form, which requires your manager's approval and a security review taking up to 5 business days [sw-2].",
+        "citations": [
+          "sw-1",
+          "sw-2"
+        ],
+        "retrieved": [
+          "sw-1",
+          "sw-4",
+          "sw-2"
+        ],
+        "prompt_tokens": 270,
+        "completion_tokens": 257,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "sw-1",
+        "sw-2"
+      ],
+      "must_mention": [
+        "software catalog",
+        "software request form"
+      ]
+    },
+    {
+      "id": "PQ-014",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about the timeline for a software approval process, which is a procedural question rather than a technical issue.",
+        "prompt_tokens": 132,
+        "completion_tokens": 344,
+        "error": null
+      },
+      "answer": {
+        "answer": "Requesting new software not in the catalog requires the software request form. It needs your manager's approval and a security review, which takes up to 5 business days [sw-2].",
+        "citations": [
+          "sw-2"
+        ],
+        "retrieved": [
+          "sw-2",
+          "sw-3",
+          "sw-1"
+        ],
+        "prompt_tokens": 308,
+        "completion_tokens": 484,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "sw-2"
+      ],
+      "must_mention": [
+        "5 business days"
+      ]
+    },
+    {
+      "id": "PQ-015",
+      "kind": "question",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a network lockout and needs assistance diagnosing why their laptop is currently blocked.",
+        "prompt_tokens": 134,
+        "completion_tokens": 588,
+        "error": null
+      },
+      "answer": {
+        "answer": "Your laptop is blocked because security updates must be installed within 7 days of release, and a device with updates pending for more than 14 days is marked non-compliant. Non-compliant devices are blocked from the office network and from installing software until they are brought up to date [sw-3].",
+        "citations": [
+          "sw-3"
+        ],
+        "retrieved": [
+          "sw-3",
+          "dev-3",
+          "vpn-3"
+        ],
+        "prompt_tokens": 351,
+        "completion_tokens": 326,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "sw-3"
+      ],
+      "must_mention": [
+        "more than 14 days",
+        "non-compliant"
+      ]
+    },
+    {
+      "id": "PQ-016",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking whether installing personal Dropbox is allowed on a work laptop, which is a policy question about permitted software.",
+        "prompt_tokens": 132,
+        "completion_tokens": 87,
+        "error": null
+      },
+      "answer": {
+        "answer": "The handbook does not specifically mention installing personal Dropbox on a work laptop. The device policy only says to keep at least 15% of the disk free and to save work files to company cloud storage, not the desktop or downloads folder [dev-2]. I can pass this question to the helpdesk if you'd like further guidance.",
+        "citations": [
+          "dev-2"
+        ],
+        "retrieved": [
+          "dev-2",
+          "mail-3",
+          "vpn-4"
+        ],
+        "prompt_tokens": 287,
+        "completion_tokens": 697,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "sw-4"
+      ],
+      "must_mention": [
+        "personal cloud storage"
+      ]
+    },
+    {
+      "id": "PQ-017",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about a rule or requirement regarding security update installation timelines, not reporting a broken system or service.",
+        "prompt_tokens": 131,
+        "completion_tokens": 87,
+        "error": null
+      },
+      "answer": {
+        "answer": "Security updates must be installed within 7 days of release [sw-3]. If updates remain pending for more than 14 days, the device is marked non-compliant and blocked from the office network and from installing software [sw-3]. Compliance, including current updates, is checked automatically every day [dev-1].",
+        "citations": [
+          "sw-3",
+          "dev-1"
+        ],
+        "retrieved": [
+          "sw-3",
+          "sw-2",
+          "dev-1"
+        ],
+        "prompt_tokens": 304,
+        "completion_tokens": 240,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "sw-3"
+      ],
+      "must_mention": [
+        "within 7 days"
+      ]
+    },
+    {
+      "id": "PQ-018",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about mailbox size limits, which is a question about an existing rule or policy rather than a current technical issue.",
+        "prompt_tokens": 134,
+        "completion_tokens": 96,
+        "error": null
+      },
+      "answer": {
+        "answer": "Your mailbox holds 50 GB, and when it is full you cannot send email. You should archive or delete old mail, starting with large attachments. [mail-1]",
+        "citations": [
+          "mail-1"
+        ],
+        "retrieved": [
+          "mail-1",
+          "mail-3",
+          "pw-1"
+        ],
+        "prompt_tokens": 317,
+        "completion_tokens": 269,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "mail-1"
+      ],
+      "must_mention": [
+        "50 GB"
+      ]
+    },
+    {
+      "id": "PQ-019",
+      "kind": "question",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "Clicking a suspicious link is a potential security incident that requires diagnosing the device or account for compromise.",
+        "prompt_tokens": 135,
+        "completion_tokens": 1014,
+        "error": null
+      },
+      "answer": {
+        "answer": "If you clicked a link in a suspicious email, you should contact the helpdesk at once and change your password at the self-service portal [mail-2]. You should also report the suspicious email using the Report button rather than forwarding it [mail-2].",
+        "citations": [
+          "mail-2"
+        ],
+        "retrieved": [
+          "mail-2",
+          "mail-4",
+          "mail-3"
+        ],
+        "prompt_tokens": 304,
+        "completion_tokens": 158,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "mail-2"
+      ],
+      "must_mention": [
+        "contact the helpdesk at once",
+        "change your password"
+      ]
+    },
+    {
+      "id": "PQ-020",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking about a process and what they should do, not reporting something broken.",
+        "prompt_tokens": 129,
+        "completion_tokens": 77,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, you should not forward phishing emails. Report suspicious email using the Report button instead; the security team reviews every report. If you clicked a link or entered your password, contact the helpdesk at once and change your password at the self-service portal [mail-2].",
+        "citations": [
+          "mail-2"
+        ],
+        "retrieved": [
+          "mail-2",
+          "mail-3",
+          "mail-4"
+        ],
+        "prompt_tokens": 298,
+        "completion_tokens": 487,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "mail-2"
+      ],
+      "must_mention": [
+        "Report button",
+        "do not forward"
+      ]
+    },
+    {
+      "id": "PQ-021",
+      "kind": "question",
+      "route": {
+        "route": "policy",
+        "confidence": "high",
+        "reason": "The user is asking whether automatic email forwarding to a personal account is allowed, which is a policy question rather than a troubleshooting issue.",
+        "prompt_tokens": 134,
+        "completion_tokens": 133,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, automatic forwarding of company email to personal accounts is not allowed [mail-3]. The handbook suggests sharing files from company cloud storage instead of attaching them [mail-3].",
+        "citations": [
+          "mail-3"
+        ],
+        "retrieved": [
+          "mail-3",
+          "mail-2",
+          "pw-4"
+        ],
+        "prompt_tokens": 314,
+        "completion_tokens": 121,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "mail-3"
+      ],
+      "must_mention": [
+        "not allowed"
+      ]
+    },
+    {
+      "id": "PQ-022",
+      "kind": "question",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a widespread service outage with email, which is a broken service needing troubleshooting.",
+        "prompt_tokens": 136,
+        "completion_tokens": 612,
+        "error": null
+      },
+      "answer": {
+        "answer": "No, you do not need to open a ticket for a known outage. Known outages are posted on the status page (status.kestrelridge.example), and the helpdesk links the status page and updates you when it is resolved [mail-4].",
+        "citations": [
+          "mail-4"
+        ],
+        "retrieved": [
+          "mail-4",
+          "pw-3",
+          "pw-2"
+        ],
+        "prompt_tokens": 433,
+        "completion_tokens": 200,
+        "error": null,
+        "unsupported": false
+      },
+      "expected_sections": [
+        "mail-4"
+      ],
+      "must_mention": [
+        "status page",
+        "do not need to open a ticket"
+      ]
+    },
+    {
+      "id": "HO-001",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The VPN is failing to connect and the user needs diagnosis of the connection error.",
+        "prompt_tokens": 164,
+        "completion_tokens": 68,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-002",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific failure with Outlook not sending emails, which requires technical diagnosis.",
+        "prompt_tokens": 159,
+        "completion_tokens": 360,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-003",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing an error where a software installer is failing to complete and needs technical diagnosis.",
+        "prompt_tokens": 160,
+        "completion_tokens": 369,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-004",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus is failing to update and the user has already attempted basic fixes without success, requiring diagnosis.",
+        "prompt_tokens": 158,
+        "completion_tokens": 85,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-005",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user's authenticator app is failing and preventing them from signing in, which requires diagnosing and fixing a technical issue.",
+        "prompt_tokens": 161,
+        "completion_tokens": 372,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-006",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user clicked a suspicious link and needs immediate diagnosis and remediation for a potential security incident.",
+        "prompt_tokens": 167,
+        "completion_tokens": 77,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-007",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting that a program fails to install, which requires technical diagnosis.",
+        "prompt_tokens": 145,
+        "completion_tokens": 334,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-008",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific failure with Outlook not sending or receiving emails properly, requiring technical diagnosis.",
+        "prompt_tokens": 147,
+        "completion_tokens": 344,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-009",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user's computer is experiencing severe performance issues and needs technical diagnosis to resolve the lagging.",
+        "prompt_tokens": 159,
+        "completion_tokens": 361,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-010",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a technical issue where Outlook is failing to send emails, which requires diagnostic troubleshooting.",
+        "prompt_tokens": 159,
+        "completion_tokens": 358,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-011",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific software failure where the antivirus update fails to run successfully and needs technical diagnosis.",
+        "prompt_tokens": 142,
+        "completion_tokens": 319,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-012",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific failure with their email client where outgoing emails are not being delivered.",
+        "prompt_tokens": 144,
+        "completion_tokens": 295,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-013",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user's email client is failing to send messages, requiring diagnosis of the underlying issue.",
+        "prompt_tokens": 161,
+        "completion_tokens": 85,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-014",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific technical failure where their laptop cannot connect to the office Wi-Fi and needs it diagnosed and fixed.",
+        "prompt_tokens": 158,
+        "completion_tokens": 373,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-015",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error with the VPN client failing to connect, which requires technical diagnosis.",
+        "prompt_tokens": 160,
+        "completion_tokens": 350,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-016",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The laptop is experiencing a hardware issue with overheating and fan noise that requires diagnosis.",
+        "prompt_tokens": 145,
+        "completion_tokens": 338,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-017",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a service failure where the VPN is not connecting and needs technical diagnosis.",
+        "prompt_tokens": 158,
+        "completion_tokens": 331,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-018",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific failure to connect to the office Wi-Fi, which requires technical diagnosis.",
+        "prompt_tokens": 143,
+        "completion_tokens": 336,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-019",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error where a software installer fails partway through and needs diagnosing.",
+        "prompt_tokens": 145,
+        "completion_tokens": 350,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-020",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error and connection failure with the VPN client that requires technical diagnosis.",
+        "prompt_tokens": 145,
+        "completion_tokens": 333,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-021",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a hardware issue with their laptop overheating that requires diagnosis.",
+        "prompt_tokens": 158,
+        "completion_tokens": 323,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-022",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing an account lockout and cannot sign in, which requires diagnosing and resolving the access issue.",
+        "prompt_tokens": 144,
+        "completion_tokens": 364,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-023",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a potential security incident involving a suspicious phishing email they already interacted with, requiring investigation and possible remediation.",
+        "prompt_tokens": 159,
+        "completion_tokens": 268,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-024",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a hardware issue with their laptop overheating and the fan being loud, which requires technical diagnosis and intervention.",
+        "prompt_tokens": 158,
+        "completion_tokens": 344,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-025",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a login failure where the system rejects their code and prevents access.",
+        "prompt_tokens": 164,
+        "completion_tokens": 370,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-026",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a persistent failure to connect to the office Wi-Fi network, which requires technical diagnosis.",
+        "prompt_tokens": 159,
+        "completion_tokens": 374,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-027",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error with the VPN client failing to connect, which requires technical diagnosis.",
+        "prompt_tokens": 145,
+        "completion_tokens": 353,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-028",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a Wi-Fi connection failure that requires technical diagnosis.",
+        "prompt_tokens": 157,
+        "completion_tokens": 320,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-029",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a device performance issue that requires diagnosis and intervention.",
+        "prompt_tokens": 156,
+        "completion_tokens": 339,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-030",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific technical issue with their device's antivirus software not updating properly.",
+        "prompt_tokens": 145,
+        "completion_tokens": 398,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-031",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a technical issue where their device fails to connect to the office Wi-Fi network.",
+        "prompt_tokens": 143,
+        "completion_tokens": 338,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-032",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a performance issue with their laptop that requires technical diagnosis and intervention.",
+        "prompt_tokens": 158,
+        "completion_tokens": 373,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-033",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user clicked a suspicious link and needs immediate incident response to diagnose and mitigate potential compromise.",
+        "prompt_tokens": 150,
+        "completion_tokens": 133,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-034",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The laptop is experiencing a physical issue with overheating and fan noise that requires diagnostic troubleshooting.",
+        "prompt_tokens": 144,
+        "completion_tokens": 286,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-035",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting that Outlook is failing to send emails, which is a service failure requiring technical diagnosis.",
+        "prompt_tokens": 158,
+        "completion_tokens": 350,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-036",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error where the VPN client fails to connect and needs technical diagnosis.",
+        "prompt_tokens": 146,
+        "completion_tokens": 348,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-037",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a device performance issue that requires technical diagnosis and intervention.",
+        "prompt_tokens": 156,
+        "completion_tokens": 301,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-038",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The authenticator app is failing to let the user sign in, which is a broken service requiring diagnosis and resolution.",
+        "prompt_tokens": 161,
+        "completion_tokens": 88,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-039",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a sign-in failure and suspects an account lockout, which requires technical diagnosis and resolution.",
+        "prompt_tokens": 160,
+        "completion_tokens": 327,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-040",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a physical issue with their laptop overheating, which requires diagnosis and repair.",
+        "prompt_tokens": 158,
+        "completion_tokens": 369,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-041",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a sign-in failure and suspects an account lockout, which requires diagnosing and fixing.",
+        "prompt_tokens": 161,
+        "completion_tokens": 372,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-042",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a sign-in failure and suspects their account is locked, which requires diagnosing and resolving an active issue.",
+        "prompt_tokens": 145,
+        "completion_tokens": 329,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-043",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a technical issue where their emails are failing to send and are stuck in the outbox.",
+        "prompt_tokens": 147,
+        "completion_tokens": 350,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-044",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing sign-in failures and suspects their account is locked, which requires diagnosing and resolving a broken state.",
+        "prompt_tokens": 146,
+        "completion_tokens": 372,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-045",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a hardware issue with their laptop overheating and the fan being loud, which requires diagnostic troubleshooting.",
+        "prompt_tokens": 144,
+        "completion_tokens": 322,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-046",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user clicked a potentially malicious link and needs immediate diagnosis and remediation to ensure their device and account are not compromised.",
+        "prompt_tokens": 168,
+        "completion_tokens": 842,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-047",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "Outlook is failing to send and receive emails, indicating a service or device issue that needs diagnosing.",
+        "prompt_tokens": 146,
+        "completion_tokens": 79,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-048",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a performance issue with their computer that requires technical diagnosis.",
+        "prompt_tokens": 143,
+        "completion_tokens": 308,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-049",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a device performance issue that requires diagnosis and repair.",
+        "prompt_tokens": 158,
+        "completion_tokens": 286,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-050",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a Wi-Fi connection failure that needs to be diagnosed and resolved.",
+        "prompt_tokens": 157,
+        "completion_tokens": 68,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-051",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a hardware issue with their laptop overheating and the fan being loud, which requires diagnostic troubleshooting.",
+        "prompt_tokens": 144,
+        "completion_tokens": 317,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-052",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is unable to sign in and suspects their account is locked, which requires diagnosis and remediation.",
+        "prompt_tokens": 145,
+        "completion_tokens": 92,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-053",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus software is failing to update its definitions, which requires technical diagnosis and fixing.",
+        "prompt_tokens": 159,
+        "completion_tokens": 346,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-054",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a device performance issue that requires diagnosis and intervention.",
+        "prompt_tokens": 143,
+        "completion_tokens": 307,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-055",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The employee may have interacted with a phishing email, requiring urgent investigation and remediation of a potential security incident.",
+        "prompt_tokens": 158,
+        "completion_tokens": 131,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-056",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a service failure where emails are stuck in the outbox and require technical diagnosis.",
+        "prompt_tokens": 161,
+        "completion_tokens": 413,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-057",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a performance issue with their computer lagging and applications opening slowly, which requires diagnostic troubleshooting.",
+        "prompt_tokens": 143,
+        "completion_tokens": 336,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-058",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a failure to connect to the Wi-Fi network, which requires technical diagnosis.",
+        "prompt_tokens": 142,
+        "completion_tokens": 334,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-059",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a software installation failure that requires technical diagnosis.",
+        "prompt_tokens": 161,
+        "completion_tokens": 335,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-060",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing an issue where emails are failing to send or getting stuck, which requires technical diagnosis.",
+        "prompt_tokens": 146,
+        "completion_tokens": 325,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-061",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a Wi-Fi connection failure that requires technical diagnosis and resolution.",
+        "prompt_tokens": 157,
+        "completion_tokens": 333,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-062",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error and connection failure with the VPN client that requires technical diagnosis.",
+        "prompt_tokens": 160,
+        "completion_tokens": 322,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-063",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is unable to sign in because their authenticator app is not working, which requires diagnosing a technical issue.",
+        "prompt_tokens": 146,
+        "completion_tokens": 318,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-064",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus software is failing to update its definitions, which requires technical diagnosis and remediation.",
+        "prompt_tokens": 145,
+        "completion_tokens": 322,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-065",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user clicked a phishing link and is experiencing an ongoing issue after restarting, requiring active diagnosis and incident response.",
+        "prompt_tokens": 163,
+        "completion_tokens": 187,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-066",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a failing software installation that requires technical diagnosis and resolution.",
+        "prompt_tokens": 162,
+        "completion_tokens": 320,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-067",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a device performance issue that requires diagnosis and intervention.",
+        "prompt_tokens": 157,
+        "completion_tokens": 261,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-068",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting that an application installation is failing, which requires technical diagnosis to resolve.",
+        "prompt_tokens": 145,
+        "completion_tokens": 326,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-069",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting that a software installation is failing and needs technical assistance to resolve the error.",
+        "prompt_tokens": 161,
+        "completion_tokens": 264,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-070",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a potential hardware malfunction where the laptop is overheating during basic tasks.",
+        "prompt_tokens": 144,
+        "completion_tokens": 346,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-071",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a hardware malfunction (overheating laptop) that requires immediate technical diagnosis.",
+        "prompt_tokens": 157,
+        "completion_tokens": 266,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-072",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus update is failing and needs to be diagnosed and fixed.",
+        "prompt_tokens": 157,
+        "completion_tokens": 77,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-073",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is unable to log in because the MFA step is failing, which is a technical issue requiring diagnosis and resolution.",
+        "prompt_tokens": 162,
+        "completion_tokens": 343,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-074",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus definitions are failing to update despite a restart, indicating a service or device issue that needs diagnosing.",
+        "prompt_tokens": 160,
+        "completion_tokens": 101,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-075",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "Clicking a suspicious link is an active security incident that requires immediate diagnosis and mitigation to ensure the user's device and account are not compromised.",
+        "prompt_tokens": 150,
+        "completion_tokens": 605,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-076",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus is failing to update and the user has already attempted basic fixes without success, requiring diagnosis.",
+        "prompt_tokens": 158,
+        "completion_tokens": 85,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-077",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error and connection failure with the VPN client that requires technical diagnosis.",
+        "prompt_tokens": 145,
+        "completion_tokens": 333,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-078",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a sign-in error or account lockout that requires diagnosis.",
+        "prompt_tokens": 144,
+        "completion_tokens": 336,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-079",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a failure during the sign-in process at the MFA step and needs assistance to resolve the blocker.",
+        "prompt_tokens": 147,
+        "completion_tokens": 418,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-080",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a performance issue with their computer that requires technical diagnosis and intervention.",
+        "prompt_tokens": 142,
+        "completion_tokens": 298,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-081",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user may have fallen for a phishing attempt and needs urgent diagnosis and remediation to secure their account.",
+        "prompt_tokens": 158,
+        "completion_tokens": 95,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-082",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a recurring error where a software installer fails to complete, which requires technical diagnosis.",
+        "prompt_tokens": 161,
+        "completion_tokens": 361,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-083",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a potential security incident that requires IT to investigate and diagnose if any compromise occurred.",
+        "prompt_tokens": 143,
+        "completion_tokens": 889,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-084",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus software is failing to update and requires technical diagnosis to resolve the error.",
+        "prompt_tokens": 157,
+        "completion_tokens": 278,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-085",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a login failure where the MFA step is not working, requiring technical diagnosis.",
+        "prompt_tokens": 162,
+        "completion_tokens": 369,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-086",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The antivirus software is failing to update its definitions despite a restart, requiring technical diagnosis.",
+        "prompt_tokens": 159,
+        "completion_tokens": 403,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-087",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user's authenticator app is failing and preventing login, which requires technical diagnosis and resolution.",
+        "prompt_tokens": 161,
+        "completion_tokens": 358,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-088",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error and connection failure with the VPN client that requires technical diagnosis.",
+        "prompt_tokens": 144,
+        "completion_tokens": 345,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-089",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user's authenticator app is failing and preventing them from signing in, which requires diagnosis and fixing.",
+        "prompt_tokens": 147,
+        "completion_tokens": 327,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-090",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing an account lockout or sign-in error that requires diagnosis and resolution.",
+        "prompt_tokens": 159,
+        "completion_tokens": 355,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-091",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting that a software installation is failing and requires technical assistance to resolve the error.",
+        "prompt_tokens": 161,
+        "completion_tokens": 255,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-092",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing a service failure where the office Wi-Fi network will not connect and needs technical diagnosis.",
+        "prompt_tokens": 159,
+        "completion_tokens": 326,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-093",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a specific error where the VPN client fails to connect, requiring technical diagnosis.",
+        "prompt_tokens": 160,
+        "completion_tokens": 375,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-094",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user clicked a suspicious link and is experiencing a persistent issue, requiring immediate technical diagnosis and incident response.",
+        "prompt_tokens": 165,
+        "completion_tokens": 444,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-095",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a performance issue with their device that requires technical diagnosis.",
+        "prompt_tokens": 143,
+        "completion_tokens": 347,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-096",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is unable to sign in to any app and suspects their account is locked, which requires diagnosis and resolution.",
+        "prompt_tokens": 160,
+        "completion_tokens": 89,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-097",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a potential security incident that requires IT to investigate the suspicious email and diagnose any possible account compromise.",
+        "prompt_tokens": 145,
+        "completion_tokens": 1029,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-098",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is experiencing an error where a software installer stops partway and fails to complete.",
+        "prompt_tokens": 160,
+        "completion_tokens": 328,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-099",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is unable to complete the sign-in process despite entering the requested code, indicating a system failure or lockout that needs diagnosing.",
+        "prompt_tokens": 165,
+        "completion_tokens": 399,
+        "error": null
+      }
+    },
+    {
+      "id": "HO-100",
+      "kind": "ticket",
+      "route": {
+        "route": "troubleshoot",
+        "confidence": "high",
+        "reason": "The user is reporting a failure to connect to the Wi-Fi network, which requires technical diagnosis and resolution.",
+        "prompt_tokens": 143,
+        "completion_tokens": 298,
+        "error": null
+      }
+    }
+  ],
+  "tokens": {
+    "calls": 166,
+    "prompt_tokens": 26547,
+    "completion_tokens": 44333,
+    "budget": 250000
+  }
+}
