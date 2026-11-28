@@ -1,0 +1,77 @@
+name: policy
+
+# Issue #52: supervisor routing (30 policy questions plus the tickets) and cited policy
+# answers, on the tuning split, then held-out once. Chat model plus embeddings.
+# Uses the TELNYX_API_KEY secret through the environment; it is
+# never printed. Manual only (Actions > policy > Run workflow): it spends credit.
+
+on:
+  workflow_dispatch:
+    inputs:
+      token_budget:
+        description: "Token budget per split. Held-out: 22 questions (route + answer) and 100 ticket routes"
+        default: "250000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: policy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: supervisor and policy answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
+      LLM_TOKEN_BUDGET: ${{ inputs.token_budget || '250000' }}
+      LLM_MODEL: zai-org/GLM-5.2
+      LLM_EMBED_MODEL: thenlper/gte-large
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check the key is set (without printing it)
+        run: test -n "$TELNYX_API_KEY" || { echo "TELNYX_API_KEY secret is missing"; exit 1; }
+
+      - name: Restore cached embeddings
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/cache/embeddings
+          key: embeddings-${{ github.run_id }}
+          restore-keys: embeddings-
+
+      - name: Tuning tickets
+        run: python -m app.evals.policy_eval --split tuning
+
+      - name: Held-out tickets
+        run: python -m app.evals.policy_eval --split heldout | tee summary.md
+
+      - name: Save embeddings for the next run
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/cache/embeddings
+          key: embeddings-${{ github.run_id }}
+
+      - name: Show results
+        if: always()
+        run: |
+          cat summary.md >> "$GITHUB_STEP_SUMMARY" || true
+          for f in evals/results/policy-*.json; do
+            [ -f "$f" ] || continue
+            echo "=== BEGIN $f"
+            cat "$f"
+            echo "=== END $f"
+          done
