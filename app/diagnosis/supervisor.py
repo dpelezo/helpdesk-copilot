@@ -25,6 +25,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
+from app import tracing
 from app.knowledge.corpus import POLICY_PREFIX, documents
 from app.llm import LLMError
 from app.retrieval.vectors import VectorIndex
@@ -81,6 +82,14 @@ class Routed:
 
 
 def route(model, text: str) -> Routed:
+    with tracing.span("route") as span:
+        r = _route(model, text)
+        tracing.set_attrs(span, route=r.route or "none", confidence=r.confidence, path=r.path, reason=r.reason,
+                          error=r.error)
+        return r
+
+
+def _route(model, text: str) -> Routed:
     messages = [{"role": "system", "content": ROUTE_SYSTEM}, {"role": "user", "content": text}]
     try:
         reply = model.complete(messages, max_tokens=MAX_TOKENS)
@@ -115,6 +124,15 @@ class PolicyAnswerer:
         self.text = {d.id: d.text for d in self.index.documents}
 
     def answer(self, question: str) -> Answer:
+        with tracing.span("policy answer") as span:
+            a = self._answer(question)
+            tracing.set_attrs(span, retrieved=a.retrieved, citations=a.citations, unsupported=a.unsupported,
+                              error=a.error)
+            if tracing.content_enabled():
+                tracing.set_attrs(span, question=question, answer=a.answer)
+            return a
+
+    def _answer(self, question: str) -> Answer:
         hits = self.index.search(question, POLICY_K)
         ids = [h.id.removeprefix(POLICY_PREFIX) for h in hits]
         sections = "\n".join(f"[{i}] {self.text[h.id]}" for i, h in zip(ids, hits, strict=True))

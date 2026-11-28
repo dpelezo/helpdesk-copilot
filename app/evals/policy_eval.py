@@ -17,6 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
+from app import tracing
 from app.diagnosis.supervisor import POLICY_K, PolicyAnswerer, route
 from app.evals.policy_score import PolicyAnswer, score_policy, score_routing
 from app.knowledge.policy import questions, sections
@@ -33,16 +34,20 @@ def evaluate(model, answerer: PolicyAnswerer, split: Literal["tuning", "heldout"
     tickets = ticket_set.generate_split(split, generate())
     rows, answers, predicted, expected = [], [], {}, {}
     for q in qs:
-        r = route(model, q.question)
-        a = answerer.answer(q.question)
+        with tracing.span(f"question {q.id}", **{"question.id": q.id, "split": split}):
+            trace = tracing.trace_id()
+            r = route(model, q.question)
+            a = answerer.answer(q.question)
         predicted[q.id], expected[q.id] = r.route, q.route
         answers.append(PolicyAnswer(q.id, r.route, a.answer, tuple(a.citations), a.error or r.error))
         rows.append({"id": q.id, "kind": "question", "route": asdict(r), "answer": asdict(a),
-                     "expected_sections": q.sections, "must_mention": q.must_mention})
+                     "expected_sections": q.sections, "must_mention": q.must_mention, "trace_id": trace})
     for t in tickets:
-        r = route(model, f"{t.subject}\n{t.message}")
+        with tracing.span(f"route {t.id}", **{"ticket.id": t.id, "split": split}):
+            trace = tracing.trace_id()
+            r = route(model, f"{t.subject}\n{t.message}")
         predicted[t.id], expected[t.id] = r.route, t.answer.route
-        rows.append({"id": t.id, "kind": "ticket", "route": asdict(r)})
+        rows.append({"id": t.id, "kind": "ticket", "route": asdict(r), "trace_id": trace})
     tokens = sum(x["route"]["prompt_tokens"] + x["route"]["completion_tokens"] + x.get("answer", {}).get(
         "prompt_tokens", 0) + x.get("answer", {}).get("completion_tokens", 0) for x in rows)
     low = [x["id"] for x in rows if x["route"]["confidence"] == "low"]
@@ -87,6 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--split", choices=["tuning", "heldout"], default="heldout")
     parser.add_argument("--out", type=Path, default=OUT_DIR)
     args = parser.parse_args(argv)
+    tracing.setup()
     try:
         client = ChatClient.from_env()
         if not client.embed_model:
@@ -95,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
     except LLMError as error:
         print(f"policy eval: {error}", file=sys.stderr)
         return 1
+    finally:
+        tracing.flush()
     result["tokens"] = client.usage_report()
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"policy-{args.split}.json").write_text(json.dumps(result, indent=2) + "\n")

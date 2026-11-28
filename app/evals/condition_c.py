@@ -26,6 +26,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
+from app import tracing
 from app.diagnosis import agent as ag
 from app.diagnosis.checks import CheckRunner
 from app.evals.graph import ENTRY_K, MAX_ISSUES, POLICY_K, GraphRetriever, prepare
@@ -44,11 +45,15 @@ OUT_DIR = Path("evals/results")
 async def run_ticket(diagnoser: ag.Diagnoser, retriever: GraphRetriever, ticket: ticket_set.Ticket,
                      base) -> dict[str, Any]:
     started = time.perf_counter()
-    got = await asyncio.to_thread(retriever.retrieve, f"{ticket.subject}\n{ticket.message}")
-    runner = CheckRunner(ticket_set.world_for(ticket, base))
-    d = await diagnoser.diagnose({"id": ticket.id, "subject": ticket.subject, "message": ticket.message,
-                                  "employee_id": ticket.employee_id}, got.hypotheses, got.policy, runner,
-                                 issues=got.issues)
+    with tracing.span(f"ticket {ticket.id}", **{"ticket.id": ticket.id, "condition": "C", "split": ticket.split,
+                                                 "expected": ticket.answer.cause}) as root:
+        trace = tracing.trace_id()
+        got = await asyncio.to_thread(retriever.retrieve, f"{ticket.subject}\n{ticket.message}")
+        runner = CheckRunner(ticket_set.world_for(ticket, base))
+        d = await diagnoser.diagnose({"id": ticket.id, "subject": ticket.subject, "message": ticket.message,
+                                      "employee_id": ticket.employee_id}, got.hypotheses, got.policy, runner,
+                                     issues=got.issues)
+        tracing.set_attrs(root, predicted=d.cause, correct=d.cause == ticket.answer.cause)
     expected = ticket.answer.cause
     ran = [c["tool"] for c in d.checks]
     return {
@@ -60,12 +65,14 @@ async def run_ticket(diagnoser: ag.Diagnoser, retriever: GraphRetriever, ticket:
         "entry": got.entry, "issues": got.issues, "hypotheses": d.hypotheses,
         "prompt_tokens": d.prompt_tokens, "completion_tokens": d.completion_tokens,
         "seconds": round(time.perf_counter() - started, 2),
+        "trace_id": trace,
     }
 
 
-async def evaluate(model, retriever: GraphRetriever, split: Literal["tuning", "heldout"]) -> dict[str, Any]:
+async def evaluate(model, retriever: GraphRetriever, split: Literal["tuning", "heldout"],
+                   limit: int | None = None) -> dict[str, Any]:
     base = generate()
-    selected = ticket_set.generate_split(split, base)
+    selected = ticket_set.generate_split(split, base)[:limit]
     diagnoser = ag.Diagnoser(model, gate=False)
     runs = [await run_ticket(diagnoser, retriever, t, base) for t in selected]
     result = score(selected, [Prediction(r["ticket"], r["predicted"], r["error"]) for r in runs])
@@ -81,8 +88,8 @@ async def evaluate(model, retriever: GraphRetriever, split: Literal["tuning", "h
                      "check_budget": ag.CHECK_BUDGET, "max_decisions": ag.MAX_DECISIONS},
         "score": asdict(result),
         "chance_accuracy": chance_accuracy(selected),
-        "right_cause_shown": round(100 * sum(r["right_cause_shown"] for r in fault) / len(fault), 1),
-        "revealing_check_ran": round(100 * sum(r["revealing_check_ran"] for r in fault) / len(fault), 1),
+        "right_cause_shown": _pct(sum(r["right_cause_shown"] for r in fault), len(fault)),
+        "revealing_check_ran": _pct(sum(r["revealing_check_ran"] for r in fault), len(fault)),
         "checks_per_diagnosis": round(statistics.fmean(len(r["checks"]) for r in runs), 2),
         "decisions_per_ticket": round(statistics.fmean(r["decisions"] for r in runs), 2),
         "stops": dict(Counter(r["stop"] for r in runs)),
@@ -94,6 +101,11 @@ async def evaluate(model, retriever: GraphRetriever, split: Literal["tuning", "h
         "tokens_per_ticket": round(statistics.fmean(r["prompt_tokens"] + r["completion_tokens"] for r in runs)),
         "runs": runs,
     }
+
+
+def _pct(part: int, whole: int) -> float | None:
+    """None when there is nothing to measure (a short traced run of escalate tickets only)."""
+    return round(100 * part / whole, 1) if whole else None
 
 
 def summary(result: dict[str, Any]) -> str:
@@ -122,7 +134,9 @@ def main(argv: list[str] | None = None, driver=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--split", choices=["tuning", "heldout"], default="heldout")
     parser.add_argument("--out", type=Path, default=OUT_DIR)
+    parser.add_argument("--limit", type=int, help="Only the first N tickets: a cheap traced run, not a score")
     args = parser.parse_args(argv)
+    tracing.setup()
     owned = driver is None
     try:
         client = ChatClient.from_env()
@@ -132,16 +146,19 @@ def main(argv: list[str] | None = None, driver=None) -> int:
         driver = driver or connect()
         store = GraphStore(driver)
         prepare(store, embed, client.embed_model)
-        result = asyncio.run(evaluate(client, GraphRetriever(store, embed, client.embed_model), args.split))
+        result = asyncio.run(evaluate(client, GraphRetriever(store, embed, client.embed_model), args.split,
+                                      args.limit))
     except (LLMError, PublishError) as error:
         print(f"condition C: {error}", file=sys.stderr)
         return 1
     finally:
         if owned and driver is not None:
             driver.close()
+        tracing.flush()
     result["tokens"] = client.usage_report()
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / f"checks-{args.split}.json").write_text(json.dumps(result, indent=2, default=str) + "\n")
+    name = f"checks-{args.split}" + (f"-first{args.limit}" if args.limit else "")
+    (args.out / f"{name}.json").write_text(json.dumps(result, indent=2, default=str) + "\n")
     print(summary(result))
     print(f"\nTokens: {client.used:,} in {client.calls} calls (chat and embeddings)")
     if client.exhausted:
