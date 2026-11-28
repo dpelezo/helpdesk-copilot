@@ -1,0 +1,1904 @@
+{
+  "condition": "C: graph retrieval plus live checks",
+  "model": "zai-org/GLM-5.2",
+  "embedding_model": "thenlper/gte-large",
+  "split": "tuning",
+  "date": "2026-11-28",
+  "settings": {
+    "entry_k": 5,
+    "max_issues": 2,
+    "policy_k": 2,
+    "check_budget": 4,
+    "max_decisions": 2
+  },
+  "score": {
+    "tickets": 20,
+    "root_cause_accuracy": 80.0,
+    "answered": 95.0,
+    "per_issue": {
+      "hardware--printer-not-responding": 100.0,
+      "software--application-not-updating": 100.0,
+      "system--disk-space-running-out": 42.9
+    },
+    "escalation_precision": 50.0,
+    "escalation_recall": 100.0,
+    "missed_causes": 2,
+    "invented_causes": 0,
+    "errors": 1
+  },
+  "chance_accuracy": 27.9,
+  "right_cause_shown": 77.8,
+  "revealing_check_ran": 100.0,
+  "checks_per_diagnosis": 2.35,
+  "decisions_per_ticket": 1.0,
+  "stops": {
+    "escalated": 4,
+    "supported": 15,
+    "invalid": 1
+  },
+  "misses": {
+    "right_check_never_ran": 0,
+    "check_ran_but_misread": 4
+  },
+  "seconds_per_ticket": 3.39,
+  "tokens_per_ticket": 1826,
+  "runs": [
+    {
+      "ticket": "TU-001",
+      "expected": "escalate",
+      "predicted": "escalate",
+      "stop": "escalated",
+      "error": null,
+      "right_cause_shown": null,
+      "revealing_check_ran": null,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E017"
+          },
+          "result": {
+            "device_id": "D017",
+            "os": "Windows 11",
+            "os_build": "26100.2106",
+            "disk_free_gb": 324,
+            "disk_free_percent": 31.6,
+            "cpu_temp_c": 59,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The device_health check shows 31.6% disk free (324 GB), which is well above the 15% minimum, and no pending updates or high CPU temperature, so none of the listed causes fit the reported warning.",
+      "reply": "Hi Vim, I checked your device D017 and it actually shows 31.6% of your disk is free, which is well within healthy limits. The warning you're seeing may be a false alert or coming from a different source, so I'm escalating this to our team for further investigation. In the meantime, if the warning persists, try restarting your device to see if it clears.",
+      "entry": [
+        "disk-nearly-full",
+        "system--disk-space-running-out",
+        "slow-low-disk",
+        "install-disk-full",
+        "app-update-low-disk"
+      ],
+      "issues": [
+        "system--disk-space-running-out",
+        "system--system-running-slow"
+      ],
+      "hypotheses": [
+        "disk-nearly-full",
+        "update-cache-filling-disk",
+        "slow-low-disk",
+        "slow-thermal-throttling",
+        "slow-pending-updates"
+      ],
+      "prompt_tokens": 683,
+      "completion_tokens": 570,
+      "seconds": 2.87
+    },
+    {
+      "ticket": "TU-002",
+      "expected": "app-update-catalog-degraded",
+      "predicted": "app-update-catalog-degraded",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E032"
+          },
+          "result": {
+            "device_id": "D032",
+            "os": "macOS 15",
+            "os_build": "15.2",
+            "disk_free_gb": 77,
+            "disk_free_percent": 30.1,
+            "cpu_temp_c": 42,
+            "compliant": true,
+            "antivirus_definitions_age_days": 1,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "degraded"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The service_status check shows the software-catalog is degraded, while device_health shows healthy disk space (77 GB free) and no pending OS updates.",
+      "reply": "Hi Getath, the app update is failing because our software catalog service is currently degraded, which is a known issue on our side. Please retry the update later once the catalog is back to normal. I'll share the incident status so you can watch for the all-clear.",
+      "entry": [
+        "app-update-waits-for-os",
+        "software--application-not-updating",
+        "slow-pending-updates",
+        "av-remote-vpn-expired",
+        "app-update-low-disk"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "system--system-running-slow"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "slow-low-disk",
+        "slow-thermal-throttling",
+        "slow-pending-updates"
+      ],
+      "prompt_tokens": 878,
+      "completion_tokens": 401,
+      "seconds": 1.72
+    },
+    {
+      "ticket": "TU-003",
+      "expected": "disk-nearly-full",
+      "predicted": "escalate",
+      "stop": "escalated",
+      "error": null,
+      "right_cause_shown": false,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E001"
+          },
+          "result": {
+            "device_id": "D001",
+            "os": "macOS 15",
+            "os_build": "15.2",
+            "disk_free_gb": 30,
+            "disk_free_percent": 2.9,
+            "cpu_temp_c": 67,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The disk is nearly full at 2.9% free, but all listed causes address application updates or program installations, not the employee's issue of being unable to save files.",
+      "reply": "Hi Jil, I can see your disk is nearly full at only 2.9% free space, which is why you can't save files. As a quick step, try clearing your downloads folder or moving files to company cloud storage to free up space. I'm escalating this to get you further assistance given your urgent deadline.",
+      "entry": [
+        "app-update-low-disk",
+        "install-disk-full",
+        "system--disk-space-running-out",
+        "av-low-disk",
+        "disk-nearly-full"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 815,
+      "completion_tokens": 2490,
+      "seconds": 7.61
+    },
+    {
+      "ticket": "TU-004",
+      "expected": "update-cache-filling-disk",
+      "predicted": null,
+      "stop": "invalid",
+      "error": "reply cut off at the token limit",
+      "right_cause_shown": false,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E048"
+          },
+          "result": {
+            "device_id": "D048",
+            "os": "macOS 15",
+            "os_build": "15.3",
+            "disk_free_gb": 61,
+            "disk_free_percent": 6.0,
+            "cpu_temp_c": 59,
+            "compliant": true,
+            "antivirus_definitions_age_days": 1,
+            "pending_updates": 14
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "",
+      "reply": "",
+      "entry": [
+        "app-update-low-disk",
+        "install-disk-full",
+        "system--disk-space-running-out",
+        "av-low-disk",
+        "disk-nearly-full"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 816,
+      "completion_tokens": 4096,
+      "seconds": 12.68
+    },
+    {
+      "ticket": "TU-005",
+      "expected": "update-cache-filling-disk",
+      "predicted": "escalate",
+      "stop": "escalated",
+      "error": null,
+      "right_cause_shown": false,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E028"
+          },
+          "result": {
+            "device_id": "D028",
+            "os": "macOS 15",
+            "os_build": "15.2",
+            "disk_free_gb": 61,
+            "disk_free_percent": 6.0,
+            "cpu_temp_c": 44,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 14
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The employee cannot save files due to low disk space (6% free), but no listed cause addresses saving files\u2014all listed causes relate to app updates or program installations.",
+      "reply": "Hi Gehath, I can see your disk is nearly full at only 6% free space, which is why you can't save files. Per our handbook, please try clearing your downloads folder first to free up space, and save work files to company cloud storage instead of your desktop. If you need help identifying what's safe to delete, let me know and we'll assist right away given your deadline.",
+      "entry": [
+        "app-update-low-disk",
+        "install-disk-full",
+        "system--disk-space-running-out",
+        "av-low-disk",
+        "disk-nearly-full"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 817,
+      "completion_tokens": 1941,
+      "seconds": 6.3
+    },
+    {
+      "ticket": "TU-006",
+      "expected": "printing-service-outage",
+      "predicted": "printing-service-outage",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "printer_status",
+          "arguments": {},
+          "result": [
+            {
+              "id": "PRN-HQ-1",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-HQ-2",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-WH-1",
+              "site": "Warehouse",
+              "status": "online",
+              "queue_length": 0
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "outage"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "account_status",
+          "arguments": {
+            "employee": "E039"
+          },
+          "result": {
+            "employee_id": "E039",
+            "username": "vfeidos",
+            "locked": false,
+            "failed_logins": 0,
+            "lockout_threshold": 5,
+            "password_age_days": 61,
+            "password_expired": false,
+            "mfa_enrolled": true,
+            "mfa_method": "authenticator",
+            "mfa_locked": false,
+            "mailbox_used_gb": 11.0,
+            "mailbox_quota_gb": 50.0
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The service_status check shows the printing service is in an outage, while all printers are online and the employee's account is healthy.",
+      "reply": "Hi Veitour, we've identified that the printing service is currently experiencing an outage, which is why your print jobs aren't going through. Our team is working on restoring it, and we'll update you as soon as it's back up. In the meantime, if your deadline is critical, please let us know and we can explore alternative options for you.",
+      "entry": [
+        "hardware--printer-not-responding",
+        "printing-service-outage",
+        "printer-offline",
+        "printer-paper-jam",
+        "email-service-outage"
+      ],
+      "issues": [
+        "hardware--printer-not-responding",
+        "microsoft-office--outlook-not-sending-emails"
+      ],
+      "hypotheses": [
+        "printer-offline",
+        "printer-paper-jam",
+        "printing-service-outage",
+        "mailbox-full",
+        "email-service-outage",
+        "outlook-password-expired"
+      ],
+      "prompt_tokens": 914,
+      "completion_tokens": 309,
+      "seconds": 1.46
+    },
+    {
+      "ticket": "TU-007",
+      "expected": "app-update-low-disk",
+      "predicted": "app-update-low-disk",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E041"
+          },
+          "result": {
+            "device_id": "D041",
+            "os": "Windows 11",
+            "os_build": "26100.2485",
+            "disk_free_gb": 15,
+            "disk_free_percent": 2.9,
+            "cpu_temp_c": 63,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "vpn_certificate_status",
+          "arguments": {
+            "employee": "E041"
+          },
+          "result": {
+            "employee_id": "E041",
+            "expires": "2027-07-30",
+            "days_left": 241,
+            "expired": false
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The device_health check shows disk_free_percent at 2.9%, which is critically low and would prevent an app update from downloading or installing.",
+      "reply": "Hi Taer, it looks like your device D041 has almost no free disk space left\u2014only about 2.9%\u2014which is likely why the app update can't complete. Please free up some disk space by removing unneeded files or clearing temporary files, then try the update again. If you need help identifying what to clean up, let me know and we can assist.",
+      "entry": [
+        "software--application-not-updating",
+        "app-update-waits-for-os",
+        "av-remote-vpn-expired",
+        "app-update-low-disk",
+        "security--antivirus-not-updating"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "security--antivirus-not-updating"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "av-definitions-stale",
+        "av-low-disk",
+        "av-remote-vpn-expired"
+      ],
+      "prompt_tokens": 903,
+      "completion_tokens": 707,
+      "seconds": 2.47
+    },
+    {
+      "ticket": "TU-008",
+      "expected": "app-update-waits-for-os",
+      "predicted": "app-update-waits-for-os",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E004"
+          },
+          "result": {
+            "device_id": "D004",
+            "os": "Windows 11",
+            "os_build": "26100.2265",
+            "disk_free_gb": 345,
+            "disk_free_percent": 67.4,
+            "cpu_temp_c": 66,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 9
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The device_health check shows 9 pending OS updates, indicating the app update is likely waiting for those to be installed first.",
+      "reply": "Hi Ram, it looks like your device has 9 pending OS updates, and the app update is likely waiting for those to be installed first. Please install the pending OS updates, then retry the app update. If the issue persists after that, let us know and we'll dig deeper.",
+      "entry": [
+        "app-update-waits-for-os",
+        "software--application-not-updating",
+        "software--program-won-t-install",
+        "security--antivirus-not-updating",
+        "app-update-low-disk"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 825,
+      "completion_tokens": 694,
+      "seconds": 2.49
+    },
+    {
+      "ticket": "TU-009",
+      "expected": "app-update-catalog-degraded",
+      "predicted": "app-update-catalog-degraded",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E024"
+          },
+          "result": {
+            "device_id": "D024",
+            "os": "Windows 11",
+            "os_build": "26100.2199",
+            "disk_free_gb": 84,
+            "disk_free_percent": 32.8,
+            "cpu_temp_c": 57,
+            "compliant": true,
+            "antivirus_definitions_age_days": 1,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "degraded"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The service_status check shows the software-catalog is degraded, while device_health shows adequate disk space (84 GB free) and no pending OS updates.",
+      "reply": "Hi Fozur, the app update is failing because our software catalog service is currently degraded. This is a known issue on our end, so please retry the update later once the service is restored. I'll share the incident status with you as soon as I have more details.",
+      "entry": [
+        "app-update-waits-for-os",
+        "software--application-not-updating",
+        "slow-pending-updates",
+        "update-cache-filling-disk",
+        "app-update-low-disk"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "system--system-running-slow"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "slow-low-disk",
+        "slow-thermal-throttling",
+        "slow-pending-updates"
+      ],
+      "prompt_tokens": 868,
+      "completion_tokens": 427,
+      "seconds": 1.63
+    },
+    {
+      "ticket": "TU-010",
+      "expected": "app-update-low-disk",
+      "predicted": "app-update-low-disk",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E012"
+          },
+          "result": {
+            "device_id": "D012",
+            "os": "Windows 11",
+            "os_build": "26100.2027",
+            "disk_free_gb": 7,
+            "disk_free_percent": 2.7,
+            "cpu_temp_c": 46,
+            "compliant": true,
+            "antivirus_definitions_age_days": 1,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "device_health shows disk_free_percent at 2.7% (7 GB free), which is too low for an app update to complete, while service_status shows the software catalog is operational and pending_updates is 0.",
+      "reply": "Hi Pael, the update is failing because your device has very little free disk space\u2014only about 7 GB (2.7%) remaining. Please free up some disk space by removing unneeded files or applications, then retry the update. If you need help identifying what to clean up, let me know and we can assist.",
+      "entry": [
+        "app-update-waits-for-os",
+        "software--application-not-updating",
+        "slow-pending-updates",
+        "av-remote-vpn-expired",
+        "app-update-low-disk"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "system--system-running-slow"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "slow-low-disk",
+        "slow-thermal-throttling",
+        "slow-pending-updates"
+      ],
+      "prompt_tokens": 881,
+      "completion_tokens": 403,
+      "seconds": 1.58
+    },
+    {
+      "ticket": "TU-011",
+      "expected": "printing-service-outage",
+      "predicted": "printing-service-outage",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "printer_status",
+          "arguments": {},
+          "result": [
+            {
+              "id": "PRN-HQ-1",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-HQ-2",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-WH-1",
+              "site": "Warehouse",
+              "status": "online",
+              "queue_length": 0
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "outage"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "account_status",
+          "arguments": {
+            "employee": "E042"
+          },
+          "result": {
+            "employee_id": "E042",
+            "username": "ddebith",
+            "locked": false,
+            "failed_logins": 0,
+            "lockout_threshold": 5,
+            "password_age_days": 9,
+            "password_expired": false,
+            "mfa_enrolled": true,
+            "mfa_method": "sms",
+            "mfa_locked": false,
+            "mailbox_used_gb": 17.3,
+            "mailbox_quota_gb": 50.0
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The service_status check shows the printing service is in an outage state, while all printers are online with empty queues.",
+      "reply": "Hi Doth, thanks for letting us know. The printing service is currently experiencing an outage, which is why your print jobs aren't going through. We're aware of the issue and are working on restoring service. We'll update you as soon as printing is back to normal.",
+      "entry": [
+        "hardware--printer-not-responding",
+        "printing-service-outage",
+        "printer-paper-jam",
+        "printer-offline",
+        "email-service-outage"
+      ],
+      "issues": [
+        "hardware--printer-not-responding",
+        "microsoft-office--outlook-not-sending-emails"
+      ],
+      "hypotheses": [
+        "printer-offline",
+        "printer-paper-jam",
+        "printing-service-outage",
+        "mailbox-full",
+        "email-service-outage",
+        "outlook-password-expired"
+      ],
+      "prompt_tokens": 922,
+      "completion_tokens": 238,
+      "seconds": 1.21
+    },
+    {
+      "ticket": "TU-012",
+      "expected": "update-cache-filling-disk",
+      "predicted": "install-disk-full",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": false,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E013"
+          },
+          "result": {
+            "device_id": "D013",
+            "os": "Windows 11",
+            "os_build": "26100.2343",
+            "disk_free_gb": 30,
+            "disk_free_percent": 5.9,
+            "cpu_temp_c": 42,
+            "compliant": true,
+            "antivirus_definitions_age_days": 1,
+            "pending_updates": 14
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "device_health shows disk_free_percent at 5.9%, well below the 15% threshold, indicating the disk is nearly full.",
+      "reply": "Hi Jae, your device's disk is nearly full at only 5.9% free space, which is why you can't save files. Please clear your downloads folder first and move work files to company cloud storage. If you need help identifying what to delete, let us know before removing anything you're unsure about.",
+      "entry": [
+        "app-update-low-disk",
+        "install-disk-full",
+        "system--disk-space-running-out",
+        "av-low-disk",
+        "disk-nearly-full"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 819,
+      "completion_tokens": 2744,
+      "seconds": 8.6
+    },
+    {
+      "ticket": "TU-013",
+      "expected": "escalate",
+      "predicted": "escalate",
+      "stop": "escalated",
+      "error": null,
+      "right_cause_shown": null,
+      "revealing_check_ran": null,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E043"
+          },
+          "result": {
+            "device_id": "D043",
+            "os": "Windows 11",
+            "os_build": "26100.2032",
+            "disk_free_gb": 138,
+            "disk_free_percent": 53.9,
+            "cpu_temp_c": 61,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The device is compliant with 138 GB free disk space, no pending OS updates, and the software catalog is operational, so none of the listed causes are supported by the check results.",
+      "reply": "Hi Zugeim, I've checked your device and our software catalog, and everything looks healthy\u2014your disk has plenty of space, your device is compliant, and the software catalog is operational. Since none of the common causes apply, I'm escalating this to a specialist who can investigate further. I'll prioritize this given your deadline.",
+      "entry": [
+        "software--application-not-updating",
+        "app-update-waits-for-os",
+        "software--program-won-t-install",
+        "app-update-low-disk",
+        "av-remote-vpn-expired"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 843,
+      "completion_tokens": 697,
+      "seconds": 2.43
+    },
+    {
+      "ticket": "TU-014",
+      "expected": "printer-paper-jam",
+      "predicted": "printer-paper-jam",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "printer_status",
+          "arguments": {},
+          "result": [
+            {
+              "id": "PRN-HQ-1",
+              "site": "Head office",
+              "status": "paper_jam",
+              "queue_length": 3
+            },
+            {
+              "id": "PRN-HQ-2",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-WH-1",
+              "site": "Warehouse",
+              "status": "online",
+              "queue_length": 0
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "account_status",
+          "arguments": {
+            "employee": "E003"
+          },
+          "result": {
+            "employee_id": "E003",
+            "username": "pwoubus",
+            "locked": false,
+            "failed_logins": 0,
+            "lockout_threshold": 5,
+            "password_age_days": 48,
+            "password_expired": false,
+            "mfa_enrolled": true,
+            "mfa_method": "sms",
+            "mfa_locked": false,
+            "mailbox_used_gb": 23.2,
+            "mailbox_quota_gb": 50.0
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "PRN-HQ-1 shows a paper_jam status with a queue of 3 jobs, while the printing service is operational.",
+      "reply": "Hi Pouzeth, it looks like the head office printer PRN-HQ-1 has a paper jam, which is why your print jobs aren't going through. Please follow the steps on the printer's panel to clear the jam, and once that's done the queue should release automatically. If the jam persists or you need help, let us know and we'll send someone over.",
+      "entry": [
+        "hardware--printer-not-responding",
+        "printing-service-outage",
+        "printer-paper-jam",
+        "printer-offline",
+        "email-service-outage"
+      ],
+      "issues": [
+        "hardware--printer-not-responding",
+        "microsoft-office--outlook-not-sending-emails"
+      ],
+      "hypotheses": [
+        "printer-offline",
+        "printer-paper-jam",
+        "printing-service-outage",
+        "mailbox-full",
+        "email-service-outage",
+        "outlook-password-expired"
+      ],
+      "prompt_tokens": 911,
+      "completion_tokens": 405,
+      "seconds": 1.8
+    },
+    {
+      "ticket": "TU-015",
+      "expected": "printer-paper-jam",
+      "predicted": "printer-paper-jam",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "printer_status",
+          "arguments": {},
+          "result": [
+            {
+              "id": "PRN-HQ-1",
+              "site": "Head office",
+              "status": "paper_jam",
+              "queue_length": 3
+            },
+            {
+              "id": "PRN-HQ-2",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-WH-1",
+              "site": "Warehouse",
+              "status": "online",
+              "queue_length": 0
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E037"
+          },
+          "result": {
+            "device_id": "D037",
+            "os": "Windows 11",
+            "os_build": "26100.2325",
+            "disk_free_gb": 313,
+            "disk_free_percent": 61.1,
+            "cpu_temp_c": 61,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "PRN-HQ-1 has a status of paper_jam with 3 jobs queued, while the printing service is operational and the device is healthy.",
+      "reply": "Hi Pir, it looks like printer PRN-HQ-1 at the head office has a paper jam, which is why your print jobs are stuck in the queue. We'll clear the jam and release the queue to get your jobs printing again. In the meantime, you can send jobs to PRN-HQ-2, which is online and available.",
+      "entry": [
+        "printer-paper-jam",
+        "printer-offline",
+        "printing-service-outage",
+        "hardware--printer-not-responding",
+        "install-catalog-outage"
+      ],
+      "issues": [
+        "hardware--printer-not-responding",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "printer-offline",
+        "printer-paper-jam",
+        "printing-service-outage",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 892,
+      "completion_tokens": 278,
+      "seconds": 1.43
+    },
+    {
+      "ticket": "TU-016",
+      "expected": "printer-offline",
+      "predicted": "printer-offline",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "printer_status",
+          "arguments": {},
+          "result": [
+            {
+              "id": "PRN-HQ-1",
+              "site": "Head office",
+              "status": "offline",
+              "queue_length": 6
+            },
+            {
+              "id": "PRN-HQ-2",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-WH-1",
+              "site": "Warehouse",
+              "status": "online",
+              "queue_length": 0
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E008"
+          },
+          "result": {
+            "device_id": "D008",
+            "os": "macOS 15",
+            "os_build": "15.1",
+            "disk_free_gb": 148,
+            "disk_free_percent": 28.9,
+            "cpu_temp_c": 68,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "The printer_status check shows PRN-HQ-1 at Head office is offline with 6 jobs queued, while the printing service is operational.",
+      "reply": "Hi Juvoul, the printer at Head office (PRN-HQ-1) is showing as offline, which is why your jobs are stuck in the queue. Per company policy, please don't unplug or move the printer yourself \u2014 we'll send someone to power-cycle it and check the network cable. In the meantime, you can try sending your job to PRN-HQ-2, which is online.",
+      "entry": [
+        "printing-service-outage",
+        "printer-paper-jam",
+        "hardware--printer-not-responding",
+        "printer-offline",
+        "install-catalog-outage"
+      ],
+      "issues": [
+        "hardware--printer-not-responding",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "printer-offline",
+        "printer-paper-jam",
+        "printing-service-outage",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 894,
+      "completion_tokens": 467,
+      "seconds": 1.93
+    },
+    {
+      "ticket": "TU-017",
+      "expected": "app-update-waits-for-os",
+      "predicted": "app-update-waits-for-os",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E047"
+          },
+          "result": {
+            "device_id": "D047",
+            "os": "macOS 15",
+            "os_build": "15.3",
+            "disk_free_gb": 560,
+            "disk_free_percent": 54.7,
+            "cpu_temp_c": 56,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 9
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "vpn_certificate_status",
+          "arguments": {
+            "employee": "E047"
+          },
+          "result": {
+            "employee_id": "E047",
+            "expires": "2027-10-20",
+            "days_left": 323,
+            "expired": false
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "device_health shows 9 pending OS updates, indicating the app update is likely waiting for those to be installed first.",
+      "reply": "Hi Vozouth, it looks like your device has 9 pending OS updates, and the app update is likely waiting for those to be installed first. Please install the pending OS updates, then retry the app update. Let us know if you need help with that.",
+      "entry": [
+        "software--application-not-updating",
+        "app-update-waits-for-os",
+        "security--antivirus-not-updating",
+        "software--program-won-t-install",
+        "app-update-low-disk"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "security--antivirus-not-updating"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "av-definitions-stale",
+        "av-low-disk",
+        "av-remote-vpn-expired"
+      ],
+      "prompt_tokens": 877,
+      "completion_tokens": 795,
+      "seconds": 2.71
+    },
+    {
+      "ticket": "TU-018",
+      "expected": "disk-nearly-full",
+      "predicted": "disk-nearly-full",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E045"
+          },
+          "result": {
+            "device_id": "D045",
+            "os": "Windows 11",
+            "os_build": "26100.2017",
+            "disk_free_gb": 15,
+            "disk_free_percent": 2.9,
+            "cpu_temp_c": 68,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "device_health shows disk_free_percent at 2.9% (well below the 15% threshold) with no pending updates, ruling out update-cache-filling-disk and app-update-waits-for-os.",
+      "reply": "Hi Lecous, your disk is at 2.9% free space, which is triggering the warning. Please clear your downloads folder first and move any large work files to company cloud storage to free up space. If you're unsure about deleting anything, let us know before you do.",
+      "entry": [
+        "app-update-low-disk",
+        "system--disk-space-running-out",
+        "install-disk-full",
+        "disk-nearly-full",
+        "slow-low-disk"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "system--disk-space-running-out"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "disk-nearly-full",
+        "update-cache-filling-disk"
+      ],
+      "prompt_tokens": 778,
+      "completion_tokens": 525,
+      "seconds": 1.93
+    },
+    {
+      "ticket": "TU-019",
+      "expected": "printer-offline",
+      "predicted": "printer-offline",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "printer_status",
+          "arguments": {},
+          "result": [
+            {
+              "id": "PRN-HQ-1",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-HQ-2",
+              "site": "Head office",
+              "status": "online",
+              "queue_length": 0
+            },
+            {
+              "id": "PRN-WH-1",
+              "site": "Warehouse",
+              "status": "offline",
+              "queue_length": 6
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E002"
+          },
+          "result": {
+            "device_id": "D002",
+            "os": "macOS 15",
+            "os_build": "15.1",
+            "disk_free_gb": 246,
+            "disk_free_percent": 48.0,
+            "cpu_temp_c": 58,
+            "compliant": true,
+            "antivirus_definitions_age_days": 0,
+            "pending_updates": 0
+          },
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "PRN-WH-1 at the Warehouse shows status offline with 6 jobs queued, while the printing service is operational.",
+      "reply": "Hi Mand, it looks like the warehouse printer PRN-WH-1 is offline, which is why your print jobs are stuck. We'll power-cycle the printer and check its network cable to get it back online. Per company policy, please don't unplug or move the printer yourself\u2014just sit tight and we'll take care of it.",
+      "entry": [
+        "printer-paper-jam",
+        "printer-offline",
+        "printing-service-outage",
+        "hardware--printer-not-responding",
+        "install-catalog-outage"
+      ],
+      "issues": [
+        "hardware--printer-not-responding",
+        "software--program-won-t-install"
+      ],
+      "hypotheses": [
+        "printer-offline",
+        "printer-paper-jam",
+        "printing-service-outage",
+        "install-catalog-outage",
+        "install-disk-full",
+        "install-device-noncompliant"
+      ],
+      "prompt_tokens": 879,
+      "completion_tokens": 772,
+      "seconds": 2.94
+    },
+    {
+      "ticket": "TU-020",
+      "expected": "disk-nearly-full",
+      "predicted": "disk-nearly-full",
+      "stop": "supported",
+      "error": null,
+      "right_cause_shown": true,
+      "revealing_check_ran": true,
+      "checks": [
+        {
+          "tool": "device_health",
+          "arguments": {
+            "employee": "E022"
+          },
+          "result": {
+            "device_id": "D022",
+            "os": "Windows 11",
+            "os_build": "26100.2413",
+            "disk_free_gb": 15,
+            "disk_free_percent": 2.9,
+            "cpu_temp_c": 49,
+            "compliant": true,
+            "antivirus_definitions_age_days": 1,
+            "pending_updates": 0
+          },
+          "ok": true
+        },
+        {
+          "tool": "service_status",
+          "arguments": {},
+          "result": [
+            {
+              "name": "email",
+              "status": "operational"
+            },
+            {
+              "name": "sso",
+              "status": "operational"
+            },
+            {
+              "name": "vpn",
+              "status": "operational"
+            },
+            {
+              "name": "wifi",
+              "status": "operational"
+            },
+            {
+              "name": "printing",
+              "status": "operational"
+            },
+            {
+              "name": "software-catalog",
+              "status": "operational"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "decisions": 1,
+      "reason": "device_health shows disk_free_percent at 2.9% with no pending updates, indicating the disk is nearly full of user files rather than update cache.",
+      "reply": "Hi Lace, your device D022 is at only 2.9% free disk space, which is why you can't save files. Please start by clearing out your downloads folder and moving work files to company cloud storage. If you need help identifying large files or are unsure about deleting anything, let us know before proceeding.",
+      "entry": [
+        "app-update-low-disk",
+        "system--disk-space-running-out",
+        "install-disk-full",
+        "av-low-disk",
+        "disk-nearly-full"
+      ],
+      "issues": [
+        "software--application-not-updating",
+        "system--disk-space-running-out"
+      ],
+      "hypotheses": [
+        "app-update-catalog-degraded",
+        "app-update-low-disk",
+        "app-update-waits-for-os",
+        "disk-nearly-full",
+        "update-cache-filling-disk"
+      ],
+      "prompt_tokens": 779,
+      "completion_tokens": 574,
+      "seconds": 1.97
+    }
+  ],
+  "tokens": {
+    "calls": 20,
+    "prompt_tokens": 16994,
+    "completion_tokens": 19533,
+    "budget": 300000
+  }
+}
