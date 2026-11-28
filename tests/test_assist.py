@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api import assist as api
-from app.copilot import Copilot, DailyBudget, RateLimiter, Refused, Request
+from app.copilot import Copilot, DailyBudget, MemorySpend, Prices, RateLimiter, Refused, Request
 from app.diagnosis.agent import Diagnoser
 from app.diagnosis.supervisor import ANSWER_SYSTEM, ROUTE_SYSTEM, PolicyAnswerer
 from app.llm import Reply
@@ -32,11 +32,12 @@ class Model:
     model = "fake-chat"
 
     def __init__(self):
-        self.used = 0
+        self.prompt_tokens = self.completion_tokens = 0
         self.calls = []
 
     def complete(self, messages, tools=None, *, max_tokens=None):
-        self.used += 100
+        self.prompt_tokens += 80
+        self.completion_tokens += 20
         system, user = messages[0]["content"], messages[1]["content"]
         self.calls.append(system[:20])
         if system == ROUTE_SYSTEM:
@@ -52,12 +53,15 @@ class Model:
         return Reply({"content": json.dumps(body)}, {"prompt_tokens": 80, "completion_tokens": 20})
 
 
+ONE_DOLLAR_PER_TOKEN = Prices(1_000_000, 1_000_000)  # so a cap in dollars reads as tokens
+
+
 def make(cap=None, per_minute=100):
     from app.knowledge import catalog_graph  # noqa: F401  (ACTIONS used by the stand-in retriever)
 
     model = Model()
     service = Copilot(model, CatalogRetriever(list(TICKETS.values())), PolicyAnswerer(model, Words()),
-                      Diagnoser(model), budget=DailyBudget(cap), company=COMPANY)
+                      Diagnoser(model), budget=DailyBudget(cap, ONE_DOLLAR_PER_TOKEN), company=COMPANY)
     app = FastAPI()
     app.include_router(api.router, prefix="/api/v1")
     app.dependency_overrides[api.copilot] = lambda: service
@@ -173,9 +177,51 @@ def test_the_rate_limit_applies_per_client():
 def test_the_budget_rolls_over_each_day():
     from datetime import date
 
-    b = DailyBudget(10, day=date(2000, 1, 1), used=10)
+    store = MemorySpend()
+    store.add(date(2000, 1, 1), 10)
+    b = DailyBudget(10, store=store)
     b.check()  # a new day: the old spend no longer counts
     assert b.used == 0
+
+
+def test_spend_is_priced_per_input_and_output_token():
+    b = DailyBudget(1.0, Prices(2.00, 4.40))
+    b.spend(1_000_000, 0)
+    b.spend(0, 100_000)
+    assert b.used == pytest.approx(2.44)
+    with pytest.raises(Refused):
+        b.check()
+
+
+def test_a_deploy_must_choose_a_daily_cap(monkeypatch):
+    monkeypatch.delenv("ASSIST_DAILY_USD", raising=False)
+    with pytest.raises(RuntimeError, match="ASSIST_DAILY_USD"):
+        api.daily_cap()
+    for raw, cap in (("1", 1.0), ("0.5", 0.5), ("none", None)):
+        monkeypatch.setenv("ASSIST_DAILY_USD", raw)
+        assert api.daily_cap() == cap
+    monkeypatch.setenv("ASSIST_DAILY_USD", "0")
+    with pytest.raises(RuntimeError):
+        api.daily_cap()
+
+
+def test_the_rate_limit_counts_the_visitor_the_console_names(monkeypatch):
+    client, _, _ = make(per_minute=1)
+    monkeypatch.setenv("TRUST_CLIENT_IP_HEADER", "1")
+    for ip in ("203.0.113.1", "203.0.113.2"):  # two visitors behind one console server
+        r = client.post("/api/v1/assist", json={"ticket_id": SSO.id}, headers={**AUTH, "X-Client-IP": ip})
+        assert r.status_code == 200
+    r = client.post("/api/v1/assist", json={"ticket_id": SSO.id}, headers={**AUTH, "X-Client-IP": "203.0.113.1"})
+    assert r.status_code == 429
+
+
+def test_the_client_ip_header_is_ignored_unless_trusted(monkeypatch):
+    client, _, _ = make(per_minute=1)
+    monkeypatch.delenv("TRUST_CLIENT_IP_HEADER", raising=False)
+    assert client.post("/api/v1/assist", json={"ticket_id": SSO.id},
+                       headers={**AUTH, "X-Client-IP": "203.0.113.1"}).status_code == 200
+    assert client.post("/api/v1/assist", json={"ticket_id": SSO.id},
+                       headers={**AUTH, "X-Client-IP": "203.0.113.2"}).status_code == 429
 
 
 def test_the_main_app_serves_assist():
@@ -261,3 +307,25 @@ def test_the_reveal_says_whether_the_diagnosis_was_right():
     client, _, _ = make()
     done = events(client.post("/api/v1/assist", json={"ticket_id": SSO.id}, headers=AUTH))[-1]
     assert (done["planted"], done["correct"]) == ("mfa-sso-outage", True)
+
+
+def test_spend_survives_a_restart_in_postgres():
+    """Two stores on one database stand for the API before and after a redeploy."""
+    import os
+    from datetime import date
+
+    from app.copilot import PostgresSpend
+
+    url = os.getenv("CHECKPOINT_DB_URL")
+    if not url:
+        if os.getenv("REQUIRE_POSTGRES_TESTS") == "1":
+            pytest.fail("REQUIRE_POSTGRES_TESTS=1 but CHECKPOINT_DB_URL is not set")
+        pytest.skip("no Postgres here: set CHECKPOINT_DB_URL")
+    day = date(1999, 12, 31)  # a day no real spend lands on
+    first = PostgresSpend(url)
+    first.conn.execute("DELETE FROM assist_spend WHERE day = %s", (day,))
+    first.add(day, 0.25)
+    first.conn.close()
+    second = PostgresSpend(url)
+    assert second.add(day, 0.5) == pytest.approx(0.75) and second.total(day) == pytest.approx(0.75)
+    second.conn.execute("DELETE FROM assist_spend WHERE day = %s", (day,))

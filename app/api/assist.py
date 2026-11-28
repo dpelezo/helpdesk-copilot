@@ -6,7 +6,11 @@
     POST /api/v1/assist/{thread}/approval     {"action": "approve", "approver": "...", "identity_verified": true}
 
 Both answer ``text/event-stream``: one ``data: {json}`` line per step. API-key auth, a per-client
-rate limit and the daily token cap apply before anything runs.
+rate limit and the daily dollar cap apply before anything runs.
+
+Behind the console, every request comes from the console's server, so the console sends the
+visitor's address in ``X-Client-IP``. The API trusts that header only when
+``TRUST_CLIENT_IP_HEADER=1``, and only callers holding an API key reach it.
 """
 
 from __future__ import annotations
@@ -41,6 +45,15 @@ async def copilot() -> Copilot:
 
 def limiter() -> RateLimiter:
     return _limiter
+
+
+def client_ip(request: Request) -> str:
+    """Who the rate limit counts: the visitor the console names, or the connecting address."""
+    if os.environ.get("TRUST_CLIENT_IP_HEADER") == "1":
+        named = request.headers.get("x-client-ip", "").strip()
+        if named:
+            return named[:64]
+    return request.client.host if request.client else "unknown"
 
 
 class AssistBody(BaseModel):
@@ -91,7 +104,7 @@ async def scenarios(service: Copilot = Depends(copilot)) -> list[dict[str, Any]]
 async def assist(body: AssistBody, request: Request, service: Copilot = Depends(copilot),
                  limit: RateLimiter = Depends(limiter)) -> StreamingResponse:
     try:
-        limit.check(request.client.host if request.client else "unknown")
+        limit.check(client_ip(request))
     except Refused as error:
         raise HTTPException(error.status, str(error)) from error
     _, stream = await _first(service.assist(AssistRequest(**body.model_dump())))
@@ -112,7 +125,7 @@ async def build() -> Copilot:  # pragma: no cover - wires real services; exercis
     """The real copilot: Telnyx, the published graph in Neo4j, Postgres checkpoints and gaps."""
     from contextlib import AsyncExitStack
 
-    from app.copilot import DailyBudget
+    from app.copilot import DailyBudget, MemorySpend, PostgresSpend, Prices
     from app.diagnosis.agent import Diagnoser
     from app.diagnosis.gaps import open_store
     from app.diagnosis.store import checkpointer
@@ -128,6 +141,22 @@ async def build() -> Copilot:  # pragma: no cover - wires real services; exercis
     prepare(store, embed, client.embed_model or "")  # publishes and embeds the catalog graph once
     stack = AsyncExitStack()
     saver = await stack.enter_async_context(checkpointer())
-    cap = os.environ.get("ASSIST_DAILY_TOKENS")
+    url = os.environ.get("CHECKPOINT_DB_URL")
+    budget = DailyBudget(daily_cap(), Prices(float(os.environ.get("ASSIST_PRICE_INPUT_PER_M", "2.00")),
+                                             float(os.environ.get("ASSIST_PRICE_OUTPUT_PER_M", "4.40"))),
+                         PostgresSpend(url) if url else MemorySpend())
     return Copilot(client, GraphRetriever(store, embed, client.embed_model or ""), PolicyAnswerer(client, embed),
-                   Diagnoser(client, checkpointer=saver), open_store(), DailyBudget(int(cap) if cap else None))
+                   Diagnoser(client, checkpointer=saver), open_store(), budget)
+
+
+def daily_cap() -> float | None:
+    """``ASSIST_DAILY_USD``: required, so a deploy never runs uncapped by accident. ``none`` turns it off."""
+    raw = (os.environ.get("ASSIST_DAILY_USD") or "").strip().lower()
+    if not raw:
+        raise RuntimeError("set ASSIST_DAILY_USD (dollars per UTC day, such as 1), or 'none' for no cap")
+    if raw == "none":
+        return None
+    cap = float(raw)
+    if cap <= 0:
+        raise RuntimeError("ASSIST_DAILY_USD must be more than 0")
+    return cap
