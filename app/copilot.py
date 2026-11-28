@@ -33,6 +33,11 @@ from app.mock import tickets as ticket_set
 from app.mock.company import Company, generate
 
 
+ESCALATION_REPLY = ("Thanks for the details. Our checks didn't confirm what's causing this, so I've passed your "
+                    "ticket to a helpdesk agent, who will contact you. Please don't change any settings "
+                    "in the meantime.")
+
+
 class Refused(Exception):
     """A request the copilot will not run: unknown ticket, over the cap, too many requests."""
 
@@ -242,10 +247,15 @@ class Copilot:
             await self._spend(before)
 
     def _final(self, d: Diagnosis, ticket_id: str) -> dict[str, Any]:
-        """The last event. For a planted problem it reveals the cause, after the diagnosis: the model never sees it."""
+        """The last event. For a planted problem it reveals the cause, after the diagnosis: the model never sees it.
+
+        Only a supported diagnosis keeps the model's draft reply. Anything else (escalated, out of
+        budget, invalid) gets a fixed hand-off: a draft written while escalating can still name a
+        cause the checks did not support, and the employee would act on it."""
         planted = self.tickets[ticket_id].answer.cause if ticket_id in self.tickets else None
+        reply = d.reply if d.stop == "supported" else ESCALATION_REPLY
         return {"step": "done", "kind": "diagnosis", "cause": d.cause, "stop": d.stop, "reason": d.reason,
-                "reply": d.reply, "fix": d.fix, "sources": d.sources, "checks": len(d.checks),
+                "reply": reply, "fix": d.fix, "sources": d.sources, "checks": len(d.checks),
                 "awaiting_approval": d.awaiting_approval, "proposal": d.proposal, "action": d.action, "gap": d.gap,
                 "tokens": d.prompt_tokens + d.completion_tokens, "planted": planted,
                 "correct": None if planted is None else d.cause == planted}

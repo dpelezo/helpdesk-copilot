@@ -10,7 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
-from app.api.assist import close as close_assist  # noqa: E402  (needs the env loaded above)
+from app import tracing  # noqa: E402  (needs the env loaded above)
+from app.api.assist import close as close_assist  # noqa: E402
 from app.api.assist import copilot  # noqa: E402
 from app.api.assist import router as assist_router  # noqa: E402
 from app.api.reviews import router as review_router  # noqa: E402
@@ -29,11 +30,15 @@ async def _warm() -> None:
 async def lifespan(_: FastAPI):
     """With ASSIST_WARM=1, build the copilot at startup (publishing and embedding the catalog takes a
     while), so the first visitor does not wait. /health answers meanwhile."""
+    provider = tracing.setup()  # Langfuse when its keys are set; off otherwise
+    log.info("tracing %s", f"to {os.environ.get('LANGFUSE_HOST', 'https://cloud.langfuse.com')}" if provider else "off")
     task = asyncio.create_task(_warm()) if os.environ.get("ASSIST_WARM") == "1" else None
     yield
     if task:
         task.cancel()
     await close_assist()
+    if provider:
+        provider.shutdown()  # sends any spans still queued
 
 
 app = FastAPI(
