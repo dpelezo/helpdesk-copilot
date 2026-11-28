@@ -4,11 +4,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
 
-from app.api.reviews import router as review_router  # noqa: E402  (needs the env loaded above)
+from app.api.assist import router as assist_router  # noqa: E402  (needs the env loaded above)
+from app.api.reviews import router as review_router  # noqa: E402
 
 app = FastAPI(
     title="Helpdesk copilot API",
-    description="Review of knowledge releases (Workflow A). Diagnosis (Workflow B) follows.",
+    description="Assist (route, diagnose or answer, with approvals) and the knowledge review.",
     version="0.2.0",
 )
 
@@ -21,6 +22,7 @@ app.add_middleware(
 )
 
 app.include_router(review_router, prefix="/api/v1")
+app.include_router(assist_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])
