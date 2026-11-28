@@ -7,7 +7,7 @@ Root-cause accuracy on the **100 held-out tickets** (`evals/tickets/heldout.json
 | A. Keyword search (baseline) | BM25 over causes and handbook, one call, no checks | `zai-org/GLM-5.2` | **29.0%** | 82.6% | 2026-11-28 |
 | *Retrieval only (#30)* | *Hybrid / vectors over the same documents, no model call* | `thenlper/gte-large` | | *95.7% / 97.8%* | 2026-11-28 |
 | B. Graph retrieval | Vector entry linking into the catalog graph, top 2 issues' causes, fixes and checks; one call, no checks | `zai-org/GLM-5.2` | **28.0%** | 93.5% (shown) | 2026-11-28 |
-| C. Graph + checks | *week 3* | | | | |
+| **C. Graph + checks** | **B's retrieval, then up to 4 read-only checks on the ticket's employee; one decision call** | `zai-org/GLM-5.2` | **93.0%** | 93.5% (shown) | 2026-11-28 |
 
 ## A. Baseline: what it shows
 
@@ -35,6 +35,43 @@ So the per-issue swings are choices, not retrieval. Program install fell from 30
 
 Per issue (B): overheating 66.7%, phishing 45.5%, account locked 44.4%, slow system 36.4%, MFA 20.0%, Outlook 20.0%, VPN 20.0%, antivirus 20.0%, Wi-Fi 10.0%, install 0%. Cost: held-out 132,142 tokens (1,319 per ticket, A: 1,172), tuning 34,364; chat and embeddings together. Files: `graph-heldout.json`, `graph-tuning.json` (every ticket's entry nodes, linked issues, documents shown and reply).
 
+## C. Graph plus live checks: what it shows (issue #54)
+
+**Checking the systems is what moves the number: 93.0% on held-out, against B's 28.0% and A's 29.0%** (chance 26.9%). Everything else is B's: tickets, catalog graph, retrieval and its settings, prompt rules, model, token limit and scorer. The diagnosis loop (#50) adds up to 4 read-only checks on the ticket's employee, in the company with that ticket's fault planted, then one decision call. The approval gate is off: the eval never changes an account.
+
+| | A | B | **C** |
+| --- | ---: | ---: | ---: |
+| Root-cause accuracy | 29.0% | 28.0% | **93.0%** |
+| Right cause shown | 82.6% | 93.5% | 93.5% |
+| Escalation precision / recall | 6.5% / 25.0% | 8.6% / 37.5% | **53.3% / 100%** |
+| Invalid replies | 3 | 2 | **0** |
+| Checks per diagnosis | 0 | 0 | **2.63** (1 to 4) |
+| Model calls per ticket | 1 | 1 | 1 (the model never asked for an extra check) |
+| Tokens per ticket | 1,172 | 1,319 | 1,488 |
+| Seconds per ticket | | | 2.28 |
+
+**Against B, ticket by ticket:** 65 tickets went from wrong to right, 28 were right in both, **none went from right to wrong**, and 7 are wrong in both.
+
+**All 7 misses, one by one:**
+
+| Ticket | Planted cause | What happened |
+| --- | --- | --- |
+| `HO-025`, `HO-038` | `mfa-locked` | Retrieval linked Wi-Fi/Outlook and account lock, not MFA. The model read `mfa_locked: true` from `account_status` and escalated because no listed cause fit. |
+| `HO-063`, `HO-087` | `mfa-sso-outage` | Retrieval linked Outlook and Wi-Fi. The model read `sso: outage` and escalated for the same reason. |
+| `HO-089` | `mfa-not-enrolled` | Retrieval linked Outlook and Wi-Fi. The model saw `mfa_enrolled` false and escalated. |
+| `HO-090` | `locked-failed-sign-ins` | Retrieval linked Wi-Fi and MFA lockout. The model read `locked: true, 6 failed logins` and escalated: the account-lock cause was not listed. |
+| `HO-015` | `vpn-account-locked` | The right cause was listed, but retrieval also linked antivirus, so the 4-check budget went to the device, certificate, session and service checks before `account_status`. All four were healthy, and the model escalated. |
+
+So **6 of the 7 misses are retrieval misses where the model read the evidence correctly** and declined to name a cause it was not given. The run's `check_ran_but_misread` count (6) is a mislabel for these: the check ran and was read right, but the cause was not on the list. **1 miss is the check planner**, spending its budget across two linked issues. No miss is the model misreading a check. All 7 false escalations are these tickets, which is why escalation precision is 53.3% while recall is 100%.
+
+**What this points at, for later and on the tuning split only:**
+- **Evidence-led re-retrieval:** when a check shows a clear fault no hypothesis explains (`mfa_locked: true`), search for causes that check reveals. That is also the event `flag_gap` (#53) should record.
+- **A planner that finishes one issue before the next.**
+
+Neither is tuned here: these are held-out tickets.
+
+Per issue (C): 100% on 8 of 10 issues; account locked 88.9%, VPN 90.0%, MFA lockout 50.0% (the misdirection the eval was built around, now only a retrieval problem). Tuning split: 80.0% (16 of 20). All 4 misses are disk-space tickets: 2 escalated, 1 reply cut off at the token limit, and 1 named `install-disk-full`, another issue's cause. Cost: held-out 148,827 tokens, tuning 36,527; the query embeddings came from the cache. One run per split: the jump from 28% to 93% is far outside run-to-run variation. Files: `checks-heldout.json`, `checks-tuning.json` (every ticket's checks with arguments and results, the reason, the draft reply, entry nodes and hypotheses).
+
 ## Run history
 
 | Date | Condition | Held-out accuracy | Note |
@@ -42,8 +79,9 @@ Per issue (B): overheating 66.7%, phishing 45.5%, account locked 44.4%, slow sys
 | 2026-11-28 | A, first run | 25.0% | 21 of 100 replies cut off at a 1,024-token limit by reasoning Telnyx cannot switch off. Not a model result. |
 | 2026-11-28 | A | **29.0%** | Limit raised to 4,096; prompt, documents and scorer unchanged. 3 replies still cut off, scored as wrong. |
 | 2026-11-28 | B | **28.0%** | Graph retrieval over the cause catalog, same prompt and scorer. Right cause shown 93.5% (A 82.6%). 2 invalid replies. |
+| 2026-11-28 | C | **93.0%** | B plus up to 4 read-only checks (2.63 on average). 0 invalid replies. 6 of 7 misses are retrieval misses read correctly; 1 is the planner's budget. |
 
-Each run: one model call per ticket, temperature 0, `zai-org/GLM-5.2` on Telnyx. The JSON files hold every ticket's retrieved documents, prediction, tokens and latency.
+Each run: one model call per ticket (C: one decision call per ticket, after its checks), temperature 0, `zai-org/GLM-5.2` on Telnyx. The JSON files hold every ticket's retrieved documents, prediction, tokens and latency.
 
 ## Retrieval: is the right cause in the top 5? (issue #30)
 
