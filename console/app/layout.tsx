@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     "Sign in as a fictitious employee, describe a problem, and watch the copilot check the company's systems before it answers.",
 };
 
-export const viewport: Viewport = { themeColor: "#1F3A4D" };
+export const viewport: Viewport = { themeColor: "#0C0A12" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
