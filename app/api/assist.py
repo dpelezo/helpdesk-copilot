@@ -120,20 +120,47 @@ async def _events(stream: AsyncIterator[dict[str, Any]]) -> AsyncIterator[str]:
 
 
 async def _first(stream: AsyncIterator[dict[str, Any]]) -> tuple[dict[str, Any], AsyncIterator[dict[str, Any]]]:
-    """Pull the first event before answering, so refusals become HTTP errors, not broken streams."""
-    try:
-        first = await stream.__anext__()
-    except Refused as error:
-        raise HTTPException(error.status, str(error)) from error
-    except (ValueError, ValidationError) as error:
-        raise HTTPException(409 if "not waiting" in str(error) else 422, str(error)) from error
+    """Start the stream and wait for its first event, so refusals become HTTP errors, not broken streams.
+
+    The whole stream runs in one background task and hands events over a queue. Pulling the first
+    event here and the rest inside the response would run one generator across two contexts, and
+    any span open across that boundary cannot be closed ("Failed to detach context")."""
+    queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+
+    async def pump() -> None:
+        try:
+            async for event in stream:
+                await queue.put(("event", event))
+            await queue.put(("end", None))
+        except Exception as error:  # handed to whoever reads next; cancellation still propagates
+            await queue.put(("error", error))
+
+    task = asyncio.create_task(pump())
+    kind, value = await queue.get()
+    if kind == "error":
+        task.cancel()
+        if isinstance(value, Refused):
+            raise HTTPException(value.status, str(value)) from value
+        if isinstance(value, (ValueError, ValidationError)):
+            raise HTTPException(409 if "not waiting" in str(value) else 422, str(value)) from value
+        raise value
+    if kind == "end":
+        raise HTTPException(500, "the copilot produced no events")
 
     async def rest():
-        yield first
-        async for event in stream:
-            yield event
+        try:
+            yield value
+            while True:
+                kind, item = await queue.get()
+                if kind == "end":
+                    return
+                if kind == "error":
+                    raise item
+                yield item
+        finally:
+            task.cancel()  # the visitor left, or the stream ended: stop the work either way
 
-    return first, rest()
+    return value, rest()
 
 
 @lru_cache(maxsize=1)

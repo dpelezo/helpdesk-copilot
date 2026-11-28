@@ -486,3 +486,63 @@ def test_the_checkpointer_outlives_the_function_that_opened_it():
         await api.close()
 
     asyncio.run(run())
+
+
+# ── A reply never contradicts its diagnosis; one trace per ticket (#68) ──
+
+
+def test_an_escalated_diagnosis_gets_the_hand_off_reply_not_the_draft(monkeypatch):
+    """Live, an escalated run told the employee 'your mailbox is full', a cause its checks did not support."""
+    from app.copilot import ESCALATION_REPLY
+
+    client, _, model = make()
+    plain = Model.complete
+
+    def escalate(self, messages, tools=None, *, max_tokens=None):
+        reply = plain(self, messages, tools, max_tokens=max_tokens)
+        body = json.loads(reply.message["content"])
+        if "cause" in body:  # the diagnosis call: escalate, with a draft that names a cause anyway
+            body.update(cause="escalate", reply="Your mailbox has reached its quota; delete old mail.")
+        return Reply({"content": json.dumps(body)}, reply.usage)
+
+    monkeypatch.setattr(Model, "complete", escalate)
+    done = events(client.post("/api/v1/assist", json={"ticket_id": SSO.id}, headers=AUTH))[-1]
+    assert done["stop"] == "escalated" and done["reply"] == ESCALATION_REPLY
+
+
+def test_a_supported_diagnosis_keeps_its_reply():
+    client, _, _ = make()
+    done = events(client.post("/api/v1/assist", json={"ticket_id": LOCKED.id}, headers=AUTH))[-1]
+    assert done["stop"] == "supported" and done["reply"] == "Hi."
+
+
+def test_a_ticket_is_one_trace_and_every_span_closes(caplog):
+    """Live, the root span opened in the request handler and closed in the response, which logged
+    'Failed to detach context'; children of a span that cannot detach land in the wrong trace."""
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from app import tracing
+
+    memory = InMemorySpanExporter()
+    tracing.setup(exporter=memory, batch=False)
+    client, _, _ = make()
+    with caplog.at_level("ERROR", logger="opentelemetry.context"):
+        got = events(client.post("/api/v1/assist", json={"ticket_id": LOCKED.id}, headers=AUTH))
+        ok = {"action": "approve", "approver": "agent-1", "identity_verified": True}
+        events(client.post(f"/api/v1/assist/{got[0]['thread']}/approval", json=ok, headers=AUTH))
+    assert "Failed to detach context" not in caplog.text
+    spans = memory.get_finished_spans()
+    root = next(s for s in spans if s.name == f"assist {LOCKED.id}")
+    assert format(root.context.trace_id, "032x") == got[0]["trace_id"]
+    inside = [s for s in spans if s.context.trace_id == root.context.trace_id]
+    assert {"diagnose", "plan", "decide"} <= {s.name.split(" ")[0] for s in inside}
+
+
+def test_the_api_starts_tracing(monkeypatch):
+    from app import main
+
+    started = []
+    monkeypatch.setattr(main.tracing, "setup", lambda: started.append(1))
+    with TestClient(main.app):
+        pass
+    assert started == [1]

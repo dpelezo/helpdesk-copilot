@@ -203,3 +203,17 @@ async def test_every_step_is_checkpointed(base):
     assert state.values["outcome"]["stop"] == "supported" and state.values["checks"]
     history = [s for s in diagnoser.graph.get_state_history({"configurable": {"thread_id": "T-9"}})]
     assert len(history) >= 4  # start, plan, check(s), decide
+
+
+async def test_only_a_supported_diagnosis_keeps_the_models_reply(base):
+    """#68: an escalated live run told the employee their mailbox was full. A reply that names a
+    cause the diagnosis did not stand behind is replaced; a supported one is kept."""
+    emp, hyps = employee(base), hypotheses_for(LOCKED)
+    guessing = {"cause": "escalate", "reason": "nothing fits", "reply": "Your mailbox is full.", "next_check": None}
+    escalated = await ag.Diagnoser(Scripted(guessing)).diagnose(ticket(emp), hyps, [], CheckRunner(base))
+    assert escalated.stop == "escalated" and escalated.reply == ag.ESCALATION_REPLY
+    failed = await ag.Diagnoser(Scripted(LLMError("m: HTTP 503"))).diagnose(ticket(emp), hyps, [], CheckRunner(base))
+    assert failed.reply == ag.ESCALATION_REPLY  # an error still tells the employee what happens next
+    sure = {"cause": hyps[0].cause, "reason": "the check", "reply": "Your account is locked.", "next_check": None}
+    supported = await ag.Diagnoser(Scripted(sure)).diagnose(ticket(emp), hyps, [], CheckRunner(base))
+    assert supported.stop == "supported" and supported.reply == "Your account is locked."

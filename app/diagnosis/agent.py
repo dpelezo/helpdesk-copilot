@@ -19,7 +19,10 @@ Everything the model reads is in the state and the checkpoint, so a run can be i
 by step. The graph reads a published release; it never writes knowledge (ADR 0001), and the
 account-changing tools are not reachable from it (#51).
 
-Settings were fixed before any eval run: ``CHECK_BUDGET = 4``, ``MAX_DECISIONS = 2``.
+Settings were fixed before any eval run: ``CHECK_BUDGET = 4
+# What the employee reads when the copilot does not stand behind a cause: no guess, a next step.
+ESCALATION_REPLY = ("Thanks for the details. I couldn't confirm the cause from our checks, so I've passed "
+                    "your ticket to a helpdesk agent, who will follow up with you.")``, ``MAX_DECISIONS = 2``.
 """
 
 from __future__ import annotations
@@ -45,6 +48,9 @@ from app.llm import LLMError
 from app.mock.faults import BY_ID, ESCALATE
 
 CHECK_BUDGET = 4
+# What the employee reads when the copilot does not stand behind a cause: no guess, a next step.
+ESCALATION_REPLY = ("Thanks for the details. I couldn't confirm the cause from our checks, so I've passed "
+                    "your ticket to a helpdesk agent, who will follow up with you.")
 MAX_DECISIONS = 2
 MAX_TOKENS = 4096  # the baseline's limit: reasoning cannot be switched off (ADR 0003)
 
@@ -377,6 +383,9 @@ class Diagnoser:
         return {"configurable": {"thread_id": thread, "runner": runner, "actions": actions, "gaps": gaps}}
 
     async def result(self, config) -> Diagnosis:
+        """The diagnosis as it stands. Only a supported diagnosis keeps the model's reply: any other
+        stop gets ``ESCALATION_REPLY``, so the employee is never told a cause the diagnosis did not
+        stand behind (#68: an escalated run told the employee their mailbox was full)."""
         snapshot = await self.graph.aget_state(config)
         values = snapshot.values
         hypotheses = [Hypothesis(**h) for h in values.get("hypotheses", [])]
@@ -387,7 +396,8 @@ class Diagnoser:
         waiting = [i.value for i in snapshot.interrupts]
         return Diagnosis(
             ticket=values["ticket"]["id"], cause=cause, stop=outcome["stop"], reason=outcome.get("reason", ""),
-            reply=outcome.get("reply", ""), fix=chosen.fix if chosen else None,
+            reply=outcome.get("reply", "") if outcome["stop"] == "supported" else ESCALATION_REPLY,
+            fix=chosen.fix if chosen else None,
             checks=values.get("checks", []), hypotheses=[h.cause for h in hypotheses],
             sources=list(chosen.sources) if chosen else [], decisions=values.get("decisions", 0),
             prompt_tokens=sum(u["prompt_tokens"] for u in values.get("usage", [])),
