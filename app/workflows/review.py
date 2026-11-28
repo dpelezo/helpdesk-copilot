@@ -74,6 +74,7 @@ class ReviewState(_Frozen):
     release_id: str
     decided: dict[str, Recorded]
     open_issues: list[str]
+    gaps: dict[str, list[dict]] = Field(default_factory=dict)  # flagged by diagnosis (#53), by issue
 
 
 class ReviewResult(_Frozen):
@@ -102,7 +103,22 @@ async def load_draft(path: str) -> DraftIndex:
         raise ApplicationError(f"no draft at {path}", non_retryable=True) from error
     except ValueError as error:  # an invalid draft will not become valid on a retry
         raise ApplicationError(f"the draft at {path} is not a valid release: {error}", non_retryable=True) from error
-    return index(draft, digest)
+    idx = index(draft, digest)
+    return idx.model_copy(update={"gaps": await asyncio.to_thread(_gaps_for, list(idx.issues))})
+
+
+def _gaps_for(issues: list[str]) -> dict[str, list[dict]]:
+    """Knowledge gaps diagnosis flagged (#53), under the draft's issues they concern."""
+    from dataclasses import asdict
+
+    from app.diagnosis.gaps import by_issue, open_store
+
+    store = open_store()
+    try:
+        grouped = by_issue(store.summaries())
+    finally:
+        getattr(store, "close", lambda: None)()
+    return {i: [asdict(g) for g in grouped[i]] for i in issues if i in grouped}
 
 
 @activity.defn
@@ -206,7 +222,8 @@ class ReviewWorkflow:
         issues = list(self._draft.issues) if self._draft else []
         return ReviewState(stage=self._stage, draft_id=self._draft.release_id if self._draft else None,
                            release_id=self._release_id, decided=dict(self._decided),
-                           open_issues=[i for i in issues if i not in self._decided])
+                           open_issues=[i for i in issues if i not in self._decided],
+                           gaps=dict(self._draft.gaps) if self._draft else {})
 
 
 def workflow_id(release_id: str) -> str:

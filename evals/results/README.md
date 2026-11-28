@@ -70,6 +70,8 @@ So **6 of the 7 misses are retrieval misses where the model read the evidence co
 
 Neither is tuned here: these are held-out tickets.
 
+**What `flag_gap` (#53) makes of this run** (replayed on the recorded checks, no model calls): **4 `unexplained_finding` gaps from 6 tickets, exactly the 6 retrieval misses**: MFA locked (HO-025, HO-038), SSO outage (HO-063, HO-087), MFA not enrolled (HO-089), account locked (HO-090). Each names the fault the knowledge did not reach, and no correct diagnosis raised one. The other 9 escalations, the 8 escalate tickets and the planner miss HO-015, are `no_supported_cause` gaps, ranked below.
+
 Per issue (C): 100% on 8 of 10 issues; account locked 88.9%, VPN 90.0%, MFA lockout 50.0% (the misdirection the eval was built around, now only a retrieval problem). Tuning split: 80.0% (16 of 20). All 4 misses are disk-space tickets: 2 escalated, 1 reply cut off at the token limit, and 1 named `install-disk-full`, another issue's cause. Cost: held-out 148,827 tokens, tuning 36,527; the query embeddings came from the cache. One run per split: the jump from 28% to 93% is far outside run-to-run variation. Files: `checks-heldout.json`, `checks-tuning.json` (every ticket's checks with arguments and results, the reason, the draft reply, entry nodes and hypotheses).
 
 ## Run history

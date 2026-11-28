@@ -5,7 +5,8 @@ A LangGraph state graph with four nodes:
     start ─► plan ─► check ─► plan ─► … ─► decide ─► (check ─► decide) ─► end
                └──────────────────────────► decide            (no check left, or budget spent)
     start ─► end                                              (no hypothesis: escalate, no model call)
-    decide ─► approve ─► act ─► end                           (the fix changes an account, #51)
+    decide ─► flag_gap ─► approve ─► act ─► end               (the fix changes an account, #51)
+    flag_gap records a knowledge gap when there is one (#53); it never writes knowledge.
 
 - **plan** (no model): the untried check linked by ``TESTS_FOR`` to the most hypotheses,
   first-listed on a tie. Planning stops at ``CHECK_BUDGET`` checks or when no linked check is left.
@@ -36,6 +37,7 @@ from langgraph.types import Command, interrupt
 from pydantic import ValidationError
 
 from app.diagnosis.checks import CheckRunner
+from app.diagnosis.gaps import GapStore, detect
 from app.diagnosis.gate import ActionRunner, Approval
 from app.diagnosis.hypotheses import Hypothesis
 from app.llm import LLMError
@@ -66,6 +68,7 @@ Stop = Literal["supported", "escalated", "budget", "no_hypotheses", "invalid", "
 
 class State(TypedDict, total=False):
     ticket: dict[str, str]
+    issues: list[str]  # the issues retrieval linked the ticket to
     hypotheses: list[dict[str, Any]]
     policy: list[str]
     checks: list[dict[str, Any]]
@@ -76,6 +79,7 @@ class State(TypedDict, total=False):
     proposal: dict[str, Any]
     approval: dict[str, Any]
     action: dict[str, Any]
+    gap: dict[str, Any] | None
 
 
 @dataclass
@@ -97,6 +101,7 @@ class Diagnosis:
     proposal: dict[str, Any] | None = None  # the account change waiting for the agent
     approval: dict[str, Any] | None = None  # the agent's decision, with who and when
     action: dict[str, Any] | None = None  # the account change that ran, and its result
+    gap: dict[str, Any] | None = None  # the knowledge gap flagged, if any (#53)
 
 
 # ── Pure parts ─────────────────────────────────────────────────────────
@@ -167,25 +172,37 @@ class Diagnoser:
         g.add_node("plan", self._plan)
         g.add_node("check", self._check)
         g.add_node("decide", self._decide)
+        g.add_node("flag_gap", self._flag_gap)
         g.add_node("approve", self._approve)
         g.add_node("act", self._act)
         # Every branch names its possible targets, so the graph can be drawn and checked.
-        g.add_conditional_edges(START, lambda s: "plan" if s["hypotheses"] else END, ["plan", END])
+        g.add_conditional_edges(START, lambda s: "plan" if s["hypotheses"] else "flag_gap", ["plan", "flag_gap"])
         g.add_conditional_edges("plan", lambda s: "check" if s.get("next_check") else "decide", ["check", "decide"])
         g.add_conditional_edges("check", lambda s: "decide" if s.get("decisions") else "plan", ["decide", "plan"])
-        g.add_conditional_edges("decide", self._after_decide, ["check", "approve", END])
+        g.add_conditional_edges("decide", lambda s: "check" if s.get("next_check") else "flag_gap",
+                                ["check", "flag_gap"])
+        g.add_conditional_edges("flag_gap", self._after_flag, ["approve", END])
         g.add_conditional_edges("approve", lambda s: "act" if s["approval"]["action"] != "reject" else END,
                                 ["act", END])
         g.add_edge("act", END)
         return g
 
-    def _after_decide(self, state: State) -> str:
-        if state.get("next_check"):
-            return "check"
+    def _after_flag(self, state: State) -> str:
         outcome = state.get("outcome") or {}
         if self.gate and outcome.get("stop") == "supported" and _action_for(state, outcome.get("cause")):
             return "approve"
         return END
+
+    async def _flag_gap(self, state: State, config) -> dict[str, Any]:
+        outcome = state.get("outcome") or {"stop": "no_hypotheses", "cause": ESCALATE,
+                                           "reason": "No possible cause matched the ticket."}
+        gap = detect(state["ticket"]["id"], state.get("issues", []), state.get("hypotheses", []),
+                     state.get("checks", []), outcome)
+        if gap is None:
+            return {"gap": None}
+        store: GapStore | None = config["configurable"].get("gaps")
+        count = await asyncio.to_thread(store.add, gap) if store is not None else 1  # the store dedupes per ticket
+        return {"gap": {**asdict(gap), "key": gap.key, "count": count}}
 
     async def _approve(self, state: State, config) -> dict[str, Any]:
         cause = state["outcome"]["cause"]
@@ -266,10 +283,11 @@ class Diagnoser:
 
     async def diagnose(self, ticket: dict[str, str], hypotheses: list[Hypothesis], policy: list[str],
                        runner: CheckRunner, thread: str | None = None,
-                       actions: ActionRunner | None = None) -> Diagnosis:
-        state: State = {"ticket": ticket, "hypotheses": [asdict(h) for h in hypotheses], "policy": policy,
-                        "checks": [], "decisions": 0, "usage": []}
-        config = self._config(thread or ticket["id"], runner, actions)
+                       actions: ActionRunner | None = None, issues: list[str] | None = None,
+                       gaps: GapStore | None = None) -> Diagnosis:
+        state: State = {"ticket": ticket, "issues": issues or [], "hypotheses": [asdict(h) for h in hypotheses],
+                        "policy": policy, "checks": [], "decisions": 0, "usage": []}
+        config = self._config(thread or ticket["id"], runner, actions, gaps)
         await self.graph.ainvoke(state, config)
         return await self.result(config)
 
@@ -285,8 +303,9 @@ class Diagnoser:
         return await self.result(config)
 
     @staticmethod
-    def _config(thread: str, runner: CheckRunner, actions: ActionRunner | None) -> dict[str, Any]:
-        return {"configurable": {"thread_id": thread, "runner": runner, "actions": actions}}
+    def _config(thread: str, runner: CheckRunner, actions: ActionRunner | None,
+                gaps: GapStore | None = None) -> dict[str, Any]:
+        return {"configurable": {"thread_id": thread, "runner": runner, "actions": actions, "gaps": gaps}}
 
     async def result(self, config) -> Diagnosis:
         snapshot = await self.graph.aget_state(config)
@@ -306,7 +325,7 @@ class Diagnoser:
             completion_tokens=sum(u["completion_tokens"] for u in values.get("usage", [])),
             error=outcome.get("error"), awaiting_approval=bool(waiting),
             proposal=waiting[0] if waiting else values.get("proposal"),
-            approval=values.get("approval"), action=values.get("action"),
+            approval=values.get("approval"), action=values.get("action"), gap=values.get("gap"),
         )
 
 

@@ -50,6 +50,9 @@ def render(state: ReviewState) -> str:
         extra = f": {d.feedback}" if d.feedback else ""
         lines.append(f"  {issue}: {d.action.value} by {d.reviewer} on {recorded.decided_on}{extra}")
     lines += [f"  {issue}: open" for issue in state.open_issues]
+    for issue, gaps in state.gaps.items():
+        for g in gaps:
+            lines.append(f"  gap on {issue} ({g['count']} ticket{'s' if g['count'] != 1 else ''}): {g['missing']}")
     return "\n".join(lines)
 
 
