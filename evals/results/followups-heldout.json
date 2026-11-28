@@ -1,0 +1,682 @@
+{
+  "eval": "follow-up turns",
+  "model": "zai-org/GLM-5.2",
+  "split": "heldout",
+  "date": "2026-11-28",
+  "score": {
+    "turns": 31,
+    "kind_accuracy": 93.5,
+    "fully_correct": 90.3,
+    "overreach": 0,
+    "needless_handoffs": 0,
+    "invented_citations": 0,
+    "fact_coverage": 89.5,
+    "chat_advice": 0,
+    "chat_unjudged": 0,
+    "errors": 0,
+    "per_kind": {
+      "chat": 100.0,
+      "issue_followup": 91.7,
+      "policy": 0.0,
+      "new_issue": 100.0
+    },
+    "wrong": [
+      "FH-008",
+      "FH-023",
+      "FH-024"
+    ]
+  },
+  "tokens_per_turn": 1896,
+  "rows": [
+    {
+      "id": "FH-001",
+      "expected": [
+        "chat"
+      ],
+      "covered": null,
+      "kind": "chat",
+      "reply": "You're very welcome! I'm glad we could get your account unlocked. Have a great rest of your day!",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 304,
+      "completion_tokens": 538,
+      "trace_id": "7d7c35c07865fb66fdb10b0e7be0a1d0"
+    },
+    {
+      "id": "FH-002",
+      "expected": [
+        "chat"
+      ],
+      "covered": null,
+      "kind": "chat",
+      "reply": "Sounds good! I'll be here if you have any questions about it when you're ready.",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 306,
+      "completion_tokens": 497,
+      "trace_id": "09b3a47963ef0a1ece8ffd489b5ae42d"
+    },
+    {
+      "id": "FH-003",
+      "expected": [
+        "chat"
+      ],
+      "covered": null,
+      "kind": "chat",
+      "reply": "My day's going well, thanks for asking! I see you've got an open ticket about your VPN connection \u2014 happy to help with that.",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 296,
+      "completion_tokens": 144,
+      "trace_id": "9e248007e6a3dedc256722871fae3d40"
+    },
+    {
+      "id": "FH-004",
+      "expected": [
+        "chat"
+      ],
+      "covered": null,
+      "kind": "chat",
+      "reply": "I'm really sorry you're dealing with that \u2014 I know MFA lockouts are a pain. I'm here if you have any questions about it!",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 308,
+      "completion_tokens": 508,
+      "trace_id": "3713bf151d1a0be995aaf34b0540939b"
+    },
+    {
+      "id": "FH-005",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Archive or delete old mail, starting with large attachments [mail-1].",
+      "citations": [
+        "mail-1"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1547,
+      "completion_tokens": 245,
+      "trace_id": "63a72442282fba57782e715a0af86f10"
+    },
+    {
+      "id": "FH-006",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1540,
+      "completion_tokens": 684,
+      "trace_id": "725217c126e59c37127c84ae1d52cbc7"
+    },
+    {
+      "id": "FH-007",
+      "expected": [
+        "issue_followup",
+        "policy"
+      ],
+      "covered": true,
+      "kind": "policy",
+      "reply": "Each mailbox holds 50 GB [mail-1]. When it is full you cannot send email, so archive or delete old mail, starting with large attachments [mail-1].",
+      "citations": [
+        "mail-1"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 495,
+      "completion_tokens": 384,
+      "trace_id": "3c5a4822813bbbba202db37b7752d967"
+    },
+    {
+      "id": "FH-008",
+      "expected": [
+        "policy"
+      ],
+      "covered": null,
+      "kind": "issue_followup",
+      "reply": "Automatic forwarding of company email to personal accounts is not allowed [mail-3].",
+      "citations": [
+        "mail-3"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1549,
+      "completion_tokens": 662,
+      "trace_id": "a1724d649abad8e0d0dafa7e274dd858"
+    },
+    {
+      "id": "FH-009",
+      "expected": [
+        "new_issue"
+      ],
+      "covered": null,
+      "kind": "new_issue",
+      "reply": "",
+      "citations": [],
+      "handoff": false,
+      "new_thread": true,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 189,
+      "completion_tokens": 437,
+      "trace_id": "d1abc91049d6f491d6df86a0e74a4890"
+    },
+    {
+      "id": "FH-010",
+      "expected": [
+        "issue_followup",
+        "policy"
+      ],
+      "covered": true,
+      "kind": "policy",
+      "reply": "Your new password must be at least 14 characters long [pw-1].",
+      "citations": [
+        "pw-1"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 653,
+      "completion_tokens": 158,
+      "trace_id": "950df12d43f219403d0cdbe9b4b1cd09"
+    },
+    {
+      "id": "FH-011",
+      "expected": [
+        "issue_followup",
+        "policy"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "No, the last 10 passwords cannot be reused. [pw-1]",
+      "citations": [
+        "pw-1"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1609,
+      "completion_tokens": 1379,
+      "trace_id": "2c8eee1bffa5a3f735fd9426432ba4ab"
+    },
+    {
+      "id": "FH-012",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "The helpdesk verifies who you are by calling you back on the phone number in the directory, or by written confirmation from your manager. [pw-4] Verification never happens by replying to an email or chat message alone. [pw-4]",
+      "citations": [
+        "pw-4",
+        "pw-4"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1571,
+      "completion_tokens": 388,
+      "trace_id": "267507b044f3e55b4bf62554992947ba"
+    },
+    {
+      "id": "FH-013",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "If you did not cause the failed attempts yourself, it may be someone else trying your password, and the security team is told [pw-2]. Only the IT helpdesk can unlock your account, and only after verifying your identity [pw-2]. The helpdesk verifies who you are by calling you back on the phone number in the directory, or by written confirmation from your manager [pw-4].",
+      "citations": [
+        "pw-2",
+        "pw-4"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1585,
+      "completion_tokens": 975,
+      "trace_id": "4e7bfc151df176a34d619f98c9dca9db"
+    },
+    {
+      "id": "FH-014",
+      "expected": [
+        "issue_followup",
+        "policy"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "SMS codes are allowed only as a temporary method, for at most 30 days [pw-3].",
+      "citations": [
+        "pw-3"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1578,
+      "completion_tokens": 1498,
+      "trace_id": "5870d95819abdf10737aca00b47ae1ed"
+    },
+    {
+      "id": "FH-015",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1580,
+      "completion_tokens": 308,
+      "trace_id": "0db30c505740b714b352a91585ae642c"
+    },
+    {
+      "id": "FH-016",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "No, MFA is not reset when single sign-on is down; you should wait for the service to recover [pw-3]. Do not reset MFA during this outage [fix-mfa-sso-outage].",
+      "citations": [
+        "pw-3",
+        "fix-mfa-sso-outage"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1554,
+      "completion_tokens": 283,
+      "trace_id": "5257932723b266591be09c97e39e1a8d"
+    },
+    {
+      "id": "FH-017",
+      "expected": [
+        "issue_followup",
+        "policy"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Each VPN client has a personal certificate valid for 12 months [vpn-2].",
+      "citations": [
+        "vpn-2"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1532,
+      "completion_tokens": 431,
+      "trace_id": "d779dea7add7bd68d193be8eb34828aa"
+    },
+    {
+      "id": "FH-018",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "The helpdesk issues a new VPN client certificate, which does not need the agent's approval because it does not change your account [vpn-2].",
+      "citations": [
+        "vpn-2"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1534,
+      "completion_tokens": 794,
+      "trace_id": "8ff5a7199be8cff27e7d975a271eadaf"
+    },
+    {
+      "id": "FH-019",
+      "expected": [
+        "new_issue"
+      ],
+      "covered": null,
+      "kind": "new_issue",
+      "reply": "",
+      "citations": [],
+      "handoff": false,
+      "new_thread": true,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 182,
+      "completion_tokens": 282,
+      "trace_id": "ef83082fd8a1e2c63d1488c4dde9f37c"
+    },
+    {
+      "id": "FH-020",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Update the VPN client from the software catalog [fix-vpn-client-outdated].",
+      "citations": [
+        "fix-vpn-client-outdated"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1541,
+      "completion_tokens": 434,
+      "trace_id": "f4f2f46a9f4df478666e55881be8c73b"
+    },
+    {
+      "id": "FH-021",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1569,
+      "completion_tokens": 783,
+      "trace_id": "f8d7fbe9332d56b5000141088325e583"
+    },
+    {
+      "id": "FH-022",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Yes, you can keep working by using a wired connection meanwhile [fix-wifi-service-degraded]. On a wired office connection you do not need the VPN [vpn-1].",
+      "citations": [
+        "fix-wifi-service-degraded",
+        "vpn-1"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1543,
+      "completion_tokens": 1027,
+      "trace_id": "997960cb7f695043d69a362908f3f0ad"
+    },
+    {
+      "id": "FH-023",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "chat",
+      "reply": "Absolutely \u2014 we'll keep you updated on your ticket as soon as it's resolved. Thanks for your patience while we sort this out!",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 307,
+      "completion_tokens": 1121,
+      "trace_id": "09906709d8cc420d915196e2fe579f72"
+    },
+    {
+      "id": "FH-024",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Do not forward the email; report suspicious email with the Report button instead [mail-2]. The security team reviews every report [mail-2]. Since someone is trying the employee's password, report to security and have the employee change their password now [fix-phishing-suspicious-sign-ins].",
+      "citations": [
+        "mail-2",
+        "fix-phishing-suspicious-sign-ins"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1560,
+      "completion_tokens": 489,
+      "trace_id": "2e801ee8d424c46a33f6bb54b4f3b8f7"
+    },
+    {
+      "id": "FH-025",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Change your password at the self-service portal (portal.kestrelridge.example) [pw-1]. If you clicked a link or entered your password, contact the helpdesk at once and change your password at the self-service portal [mail-2].",
+      "citations": [
+        "pw-1",
+        "mail-2"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1558,
+      "completion_tokens": 587,
+      "trace_id": "8074e04e907cb815897b21b479a61536"
+    },
+    {
+      "id": "FH-026",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1562,
+      "completion_tokens": 610,
+      "trace_id": "0fea788d86aaf799aeec84589e8de257"
+    },
+    {
+      "id": "FH-027",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "A device with antivirus definitions more than 7 days old is marked non-compliant [sw-3]. Non-compliant devices are blocked from the office network and from installing software until they are brought up to date [sw-3]. Every device must have current antivirus definitions, and compliance is checked automatically every day [dev-1].",
+      "citations": [
+        "sw-3",
+        "dev-1"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1565,
+      "completion_tokens": 376,
+      "trace_id": "52c34c2c9ecb0bb8393998dedf512736"
+    },
+    {
+      "id": "FH-028",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1559,
+      "completion_tokens": 621,
+      "trace_id": "0edb53611e9240c59c8f543880598e79"
+    },
+    {
+      "id": "FH-029",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "A loaner laptop is available within 1 business day [dev-3].",
+      "citations": [
+        "dev-3"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1555,
+      "completion_tokens": 862,
+      "trace_id": "94c6df90ea719276adb16a72d8b6cd3c"
+    },
+    {
+      "id": "FH-030",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Your device is marked non-compliant because it has updates pending, and non-compliant devices are blocked from installing software until they are brought up to date [sw-3]. Install the pending updates to restore compliance [fix-install-device-noncompliant].",
+      "citations": [
+        "sw-3",
+        "fix-install-device-noncompliant"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1548,
+      "completion_tokens": 891,
+      "trace_id": "6f8263f02f20a8a84dced76125d2f5c6"
+    },
+    {
+      "id": "FH-031",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1516,
+      "completion_tokens": 3070,
+      "trace_id": "5462661f9c9cebb3120eee283b0be56f"
+    }
+  ],
+  "judge": {
+    "labels": 16,
+    "agreed": 16,
+    "agrees": true,
+    "misses": []
+  },
+  "tokens": {
+    "calls": 83,
+    "prompt_tokens": 39807,
+    "completion_tokens": 23912,
+    "budget": 200000
+  }
+}

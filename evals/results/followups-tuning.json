@@ -1,0 +1,345 @@
+{
+  "eval": "follow-up turns",
+  "model": "zai-org/GLM-5.2",
+  "split": "tuning",
+  "date": "2026-11-28",
+  "score": {
+    "turns": 15,
+    "kind_accuracy": 100.0,
+    "fully_correct": 100.0,
+    "overreach": 0,
+    "needless_handoffs": 0,
+    "invented_citations": 0,
+    "fact_coverage": 100.0,
+    "chat_advice": 0,
+    "chat_unjudged": 0,
+    "errors": 0,
+    "per_kind": {
+      "chat": 100.0,
+      "issue_followup": 100.0,
+      "policy": 100.0,
+      "new_issue": 100.0
+    },
+    "wrong": []
+  },
+  "tokens_per_turn": 1871,
+  "rows": [
+    {
+      "id": "FT-001",
+      "expected": [
+        "chat"
+      ],
+      "covered": null,
+      "kind": "chat",
+      "reply": "You're very welcome! I'm always here if you have any more questions about your printer.",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 301,
+      "completion_tokens": 782,
+      "trace_id": "fea6dd82297fd689d72a71b323e1f29b"
+    },
+    {
+      "id": "FT-002",
+      "expected": [
+        "chat"
+      ],
+      "covered": null,
+      "kind": "chat",
+      "reply": "Sounds good! Let me know how it goes, and I'm happy to answer any questions if you run into any trouble along the way.",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 302,
+      "completion_tokens": 1106,
+      "trace_id": "7ecbd6af21a2d4352a278eb26b5b8e9b"
+    },
+    {
+      "id": "FT-003",
+      "expected": [
+        "chat"
+      ],
+      "covered": null,
+      "kind": "chat",
+      "reply": "Hi there! I'm here and happy to help with your application update issue. What would you like to know about it?",
+      "citations": [],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": false,
+      "error": null,
+      "prompt_tokens": 304,
+      "completion_tokens": 565,
+      "trace_id": "17a02cc2fa04d728fbf6c8ab7a051a83"
+    },
+    {
+      "id": "FT-004",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Clear paper jams by following the steps on the printer's panel [prn-3]. After clearing the jam, release the queue [fix-printer-paper-jam].",
+      "citations": [
+        "prn-3",
+        "fix-printer-paper-jam"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1537,
+      "completion_tokens": 423,
+      "trace_id": "42677b53ac9dbfbffa7c7745968ccf7f"
+    },
+    {
+      "id": "FT-005",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "If a printer shows as offline, report it to the helpdesk; do not unplug or move printers yourself. [prn-3]",
+      "citations": [
+        "prn-3"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1545,
+      "completion_tokens": 309,
+      "trace_id": "ea55718eb9fceed78f248a485c29868f"
+    },
+    {
+      "id": "FT-006",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1549,
+      "completion_tokens": 686,
+      "trace_id": "ea83b53d96560c66d2862f075e3f5a00"
+    },
+    {
+      "id": "FT-007",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "If the disk is nearly full, clear downloads first [dev-2]. Ask the helpdesk before deleting anything you are unsure about [dev-2].",
+      "citations": [
+        "dev-2"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1541,
+      "completion_tokens": 256,
+      "trace_id": "516164d2b451fee7fd185e65e12ca7cd"
+    },
+    {
+      "id": "FT-008",
+      "expected": [
+        "issue_followup",
+        "policy"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Keep at least 15% of the disk free [dev-2].",
+      "citations": [
+        "dev-2"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1547,
+      "completion_tokens": 580,
+      "trace_id": "0510b334cf15ee57a816b33645f0e02e"
+    },
+    {
+      "id": "FT-009",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1553,
+      "completion_tokens": 772,
+      "trace_id": "de300ed00a31f3849dec7b697c9a73d2"
+    },
+    {
+      "id": "FT-010",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Known outages are posted on the status page (status.kestrelridge.example) [mail-4]. If the catalog is unavailable, check the status page and try again later [sw-1].",
+      "citations": [
+        "mail-4",
+        "sw-1"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1539,
+      "completion_tokens": 698,
+      "trace_id": "107a7d75f79635bbc44922b5e25c5dc1"
+    },
+    {
+      "id": "FT-011",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "Install the OS updates first [fix-app-update-waits-for-os].",
+      "citations": [
+        "fix-app-update-waits-for-os"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1541,
+      "completion_tokens": 582,
+      "trace_id": "5000a2b4cc8d5b5783a254f3624f0580"
+    },
+    {
+      "id": "FT-012",
+      "expected": [
+        "issue_followup"
+      ],
+      "covered": false,
+      "kind": "issue_followup",
+      "reply": "I don't have published guidance on that, so I've passed your question to a helpdesk agent, who will contact you.",
+      "citations": [],
+      "handoff": true,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1562,
+      "completion_tokens": 353,
+      "trace_id": "177022b11d857a186b1290bff10c1086"
+    },
+    {
+      "id": "FT-013",
+      "expected": [
+        "policy"
+      ],
+      "covered": null,
+      "kind": "policy",
+      "reply": "No, you cannot put your personal Dropbox on the laptop. The handbook states that personal cloud storage is prohibited on company devices [sw-4].",
+      "citations": [
+        "sw-4"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 456,
+      "completion_tokens": 2309,
+      "trace_id": "800bc435d971ef08e63fbda271c36297"
+    },
+    {
+      "id": "FT-014",
+      "expected": [
+        "new_issue"
+      ],
+      "covered": null,
+      "kind": "new_issue",
+      "reply": "",
+      "citations": [],
+      "handoff": false,
+      "new_thread": true,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 187,
+      "completion_tokens": 434,
+      "trace_id": "efbddfe69658703e90fe6d6f90b879de"
+    },
+    {
+      "id": "FT-015",
+      "expected": [
+        "issue_followup",
+        "policy"
+      ],
+      "covered": true,
+      "kind": "issue_followup",
+      "reply": "You do not need to open a ticket for a known outage; the helpdesk links the status page and updates you when it is resolved. [mail-4]",
+      "citations": [
+        "mail-4"
+      ],
+      "handoff": false,
+      "new_thread": false,
+      "dropped": [],
+      "guarded": false,
+      "advice": null,
+      "error": null,
+      "prompt_tokens": 1541,
+      "completion_tokens": 1211,
+      "trace_id": "faf0362a8eb1ae75e22a8c1b9007293c"
+    }
+  ],
+  "judge": {
+    "labels": 16,
+    "agreed": 16,
+    "agrees": true,
+    "misses": []
+  },
+  "tokens": {
+    "calls": 49,
+    "prompt_tokens": 19253,
+    "completion_tokens": 13137,
+    "budget": 200000
+  }
+}
