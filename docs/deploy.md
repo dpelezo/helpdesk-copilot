@@ -22,7 +22,7 @@ Not counted in the cap: embedding calls (each visitor's message is embedded once
 ## 1. Neo4j AuraDB Free
 
 1. Sign in at [console.neo4j.io](https://console.neo4j.io) and choose **New instance → AuraDB Free**.
-2. When it's created, **download the credentials file**. It holds the connection URI (`neo4j+s://<id>.databases.neo4j.io`), the user (`neo4j`) and the password. The password is shown only once.
+2. When it's created, **download the credentials file**. It holds `NEO4J_URI` (`neo4j+s://<id>.databases.neo4j.io`), `NEO4J_USERNAME` and `NEO4J_PASSWORD`. On newer instances the username is the instance ID, not `neo4j`. The password is shown only once.
 3. Wait until the instance shows **Running**.
 
 AuraDB Free pauses an instance after a few days without activity. If the live demo stops answering after a quiet spell, resume the instance in the Aura console.
@@ -40,7 +40,7 @@ AuraDB Free pauses an instance after a few days without activity. If the live de
    | `LLM_EMBED_MODEL` | `thenlper/gte-large`, which must match the eval's embeddings |
    | `API_KEYS` | A new random key (see the command below). The console uses it |
    | `NEO4J_URI` | The `neo4j+s://…` URI from step 1 |
-   | `NEO4J_USER` | `neo4j` |
+   | `NEO4J_USER` | The file's `NEO4J_USERNAME`, often the instance ID (the API also reads `NEO4J_USERNAME` itself) |
    | `NEO4J_PASSWORD` | The password from step 1 |
    | `CHECKPOINT_DB_URL` | `${{Postgres.DATABASE_URL}}`, a Railway reference to the database |
    | `ASSIST_DAILY_USD` | `1` |
