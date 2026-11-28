@@ -234,7 +234,7 @@ function Approval({ proposal, busy, onDecide, error, replay }: {
         </div>
         <div className="row">
           <input type="text" placeholder="Reason for rejecting" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason for rejecting" />
-          <button className="other" disabled={busy || !reason.trim() || !approver.trim()}
+          <button className="reject" disabled={busy || !reason.trim() || !approver.trim()}
             onClick={() => onDecide({ action: "reject", approver, identity_verified: verified, reason })}>
             Reject
           </button>

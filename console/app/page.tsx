@@ -7,11 +7,23 @@ import type { Card, Step } from "@/lib/types";
 
 type Message = { who: "me" | "desk" | "system"; text: string; citations?: string[] };
 type Mode = "live" | "replay";
+type Live = "ready" | "starting" | "idle" | "failed" | "offline";
+
+const LIVE_WORDS: Record<Live, string> = {
+  ready: "Live copilot ready",
+  starting: "Live copilot starting",
+  idle: "Live copilot connected",
+  failed: "Live copilot unavailable",
+  offline: "Replay only",
+};
+
+const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
 export default function Home() {
   const [cards, setCards] = useState<Card[]>([]);
   const [mode, setMode] = useState<Mode>("live");
   const [liveAvailable, setLiveAvailable] = useState(true);
+  const [live, setLive] = useState<Live>("idle");
   const [card, setCard] = useState<Card | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [view, setView] = useState<View>(emptyView());
@@ -30,10 +42,26 @@ export default function Home() {
         return;
       }
       setLiveAvailable(false);
+      setLive("offline");
       setMode("replay");
       setCards(await (await fetch("/replay/cards.json")).json());
     })();
   }, []);
+
+  useEffect(() => {
+    // Ask the API whether live mode can answer yet: after a deploy it takes a minute to start.
+    if (!liveAvailable) return;
+    let stop = false;
+    const poll = async () => {
+      const r = await fetch("/api/status").catch(() => null);
+      const state: Live = r?.ok ? (await r.json()).live : "offline";
+      if (stop) return;
+      setLive(state);
+      if (state === "starting" || state === "idle") setTimeout(poll, 4000);
+    };
+    void poll();
+    return () => { stop = true; };
+  }, [liveAvailable]);
 
   useEffect(() => {
     // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect must return nothing.
@@ -139,7 +167,10 @@ export default function Home() {
   if (!card) {
     return (
       <>
-        <div className="bar"><strong>Kestrel Ridge Logistics IT helpdesk</strong></div>
+        <div className="bar">
+          <span className="brand"><strong>Kestrel Ridge</strong><span>IT helpdesk</span></span>
+          <span className="status" data-live={live} style={{ marginLeft: "auto" }}>{LIVE_WORDS[live]}</span>
+        </div>
         <main className="signin">
           <h1>Sign in as someone with a problem</h1>
           <p className="lede">
@@ -147,20 +178,32 @@ export default function Home() {
             company&apos;s mock systems. Describe it in your own words and watch the helpdesk copilot check the
             systems before it answers. Four of them need a helpdesk agent to approve an account change: that&apos;s you too.
           </p>
-          <div className="mode" role="group" aria-label="How to run">
-            <button aria-pressed={mode === "live"} disabled={!liveAvailable} onClick={() => setMode("live")}>Live</button>
-            <button aria-pressed={mode === "replay"} onClick={() => setMode("replay")}>Replay a recorded run</button>
+          <div className="controls">
+            <div className="mode" role="group" aria-label="How to run">
+              <button aria-pressed={mode === "live"} disabled={!liveAvailable} onClick={() => setMode("live")}>Live</button>
+              <button aria-pressed={mode === "replay"} onClick={() => setMode("replay")}>Replay a recorded run</button>
+            </div>
+            {!liveAvailable && <p className="note">The live copilot isn&apos;t connected right now, so the demo replays recorded runs. No model calls are made.</p>}
+            {liveAvailable && mode === "live" && live === "starting" && <p className="note">The live copilot is starting after a deploy. It takes about a minute; replay works now.</p>}
+            {liveAvailable && mode === "live" && live === "failed" && <p className="note">The live copilot couldn&apos;t start. Replay works any time.</p>}
+            {liveAvailable && mode === "live" && (live === "ready" || live === "idle") && <p className="note">Live runs call the model on a small daily budget. Replay works any time.</p>}
           </div>
-          {!liveAvailable && <p className="note">The live copilot isn&apos;t connected right now, so the demo replays recorded runs. No model calls are made.</p>}
-          {liveAvailable && mode === "live" && <p className="note">Live runs call the model and have a small daily budget. Replay works any time.</p>}
-          <ul className="directory" aria-label="People">
+          <ul className="people" aria-label="People">
             {cards.map((c) => (
               <li key={c.scenario}>
                 <button className="person" onClick={() => signIn(c)}>
-                  <span className="name">{c.employee.name}</span>
-                  <span className="role">{c.employee.title}, {c.employee.site}</span>
+                  <span className="who">
+                    <span className="avatar" aria-hidden="true">{initials(c.employee.name)}</span>
+                    <span>
+                      <span className="name">{c.employee.name}</span>
+                      <span className="role">{c.employee.title}, {c.employee.site}</span>
+                    </span>
+                  </span>
                   <span className="says">{c.hint}</span>
-                  {c.approval && <span className="needs">needs an approval</span>}
+                  <span className="foot">
+                    <span className="chip">{c.employee.department}</span>
+                    {c.approval && <span className="chip needs">Needs an approval</span>}
+                  </span>
                 </button>
               </li>
             ))}
@@ -173,8 +216,8 @@ export default function Home() {
   return (
     <>
       <div className="bar">
-        <strong>Kestrel Ridge Logistics IT helpdesk</strong>
-        <span className="who">{card.employee.name} · {mode === "replay" ? "replay" : "live"}</span>
+        <span className="brand"><strong>Kestrel Ridge</strong><span>IT helpdesk</span></span>
+        <span className="who">{card.employee.name}, {mode === "replay" ? "replay" : "live"}</span>
         <button onClick={() => setCard(null)}>Sign out</button>
       </div>
       <div className="tabs" role="tablist" aria-label="Views">

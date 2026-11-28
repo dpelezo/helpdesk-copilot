@@ -2,6 +2,8 @@
 
 A chat front end for the copilot. A visitor signs in as a fictitious employee of Kestrel Ridge Logistics, picks the problem that employee has, and chats with the helpdesk. Beside the chat, an agent panel shows what the helpdesk sees: the route, the cited runbooks, the possible causes (kept or struck out), every check on the company's systems with its result, the diagnosis, any knowledge gap, and the approval for an account change.
 
+![Sign-in: people as cards](../docs/images/console-signin.png)
+
 ![The approval step, with the check that found the fault open](../docs/images/console-approval.png)
 
 ## Two modes
@@ -35,7 +37,9 @@ Both are read only by the server-side route handlers in `app/api/`, which proxy 
 ## Design
 
 - One typeface, Atkinson Hyperlegible, self-hosted from `app/fonts/` (SIL Open Font License, `app/fonts/OFL.txt`), so the build needs no network.
-- The palette follows a ridge-and-fog theme: ridge `#1F3A4D`, fog `#EEF2F1`, signal amber `#C77D00` for a check that found a problem, green `#2F7D5B` for done, teal `#0E6E7E` for actions.
+- After dark: a purple-tinged black (`#0C0A12`), violet (`#9B7BFF`, filled `#6A4BEA`) for the helpdesk, the employee's voice and every action, and citrus (`#C6F23A`) spent in one place: a check that found the fault, and the live signal. Coral (`#FF8A7A`) marks reject and errors.
+- People are cards: initials, role and site, what they'd say, their department, and whether the fix needs an approval.
+- A status dot says whether the live copilot is ready, starting after a deploy, or unavailable.
 - Healthy checks stay collapsed; a check that found a problem opens with the fields that show it highlighted (`lib/findings.ts` ports the rules in `app/diagnosis/gaps.py`).
 - On narrow screens, the chat and the helpdesk view are tabs.
 
