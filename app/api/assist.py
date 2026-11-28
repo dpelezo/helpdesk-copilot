@@ -113,6 +113,8 @@ async def _events(stream: AsyncIterator[dict[str, Any]]) -> AsyncIterator[str]:
     except Refused as error:  # raised after the first event, e.g. an unknown thread
         yield _sse({"step": "error", "error": str(error)})
     except Exception as error:  # never leave the console waiting on a broken stream
+        log.error("assist stream failed: %s: %s", type(error).__name__, _scrub(str(error)),
+                  exc_info=(type(error), error, None))  # the frames, without locals or messages from deeper causes
         yield _sse({"step": "error", "error": f"{type(error).__name__}: the copilot stopped"})
 
 

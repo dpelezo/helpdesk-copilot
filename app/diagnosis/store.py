@@ -20,7 +20,16 @@ async def checkpointer(url: str | None = None):
         yield InMemorySaver()
         return
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+    from psycopg.rows import dict_row
+    from psycopg_pool import AsyncConnectionPool
 
-    async with AsyncPostgresSaver.from_conn_string(url) as saver:
+    from app.db import MAX_IDLE
+
+    # A pool that tests each connection before use, not one connection for the process's life:
+    # the API runs for days, and an idle connection dropped by the network must not fail a ticket.
+    async with AsyncConnectionPool(url, min_size=1, max_size=4, max_idle=MAX_IDLE, open=False,
+                                   check=AsyncConnectionPool.check_connection,
+                                   kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row}) as pool:
+        saver = AsyncPostgresSaver(pool)
         await saver.setup()  # creates its tables once; safe to repeat
         yield saver
