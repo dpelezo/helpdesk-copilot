@@ -323,12 +323,37 @@ def test_spend_survives_a_restart_in_postgres():
         pytest.skip("no Postgres here: set CHECKPOINT_DB_URL")
     day = date(1999, 12, 31)  # a day no real spend lands on
     first = PostgresSpend(url)
-    first.conn.execute("DELETE FROM assist_spend WHERE day = %s", (day,))
+    with first.pool.connection() as conn:
+        conn.execute("DELETE FROM assist_spend WHERE day = %s", (day,))
     first.add(day, 0.25)
-    first.conn.close()
+    first.close()
     second = PostgresSpend(url)
     assert second.add(day, 0.5) == pytest.approx(0.75) and second.total(day) == pytest.approx(0.75)
-    second.conn.execute("DELETE FROM assist_spend WHERE day = %s", (day,))
+    with second.pool.connection() as conn:
+        conn.execute("DELETE FROM assist_spend WHERE day = %s", (day,))
+    second.close()
+
+
+def test_a_dropped_connection_is_replaced_not_reused():
+    """The live failure (#68): Postgres or the network closes an idle connection; the next ticket
+    must get a fresh one, not an OperationalError."""
+    import os
+    from datetime import date
+
+    from app.copilot import PostgresSpend
+
+    url = os.getenv("CHECKPOINT_DB_URL")
+    if not url:
+        if os.getenv("REQUIRE_POSTGRES_TESTS") == "1":
+            pytest.fail("REQUIRE_POSTGRES_TESTS=1 but CHECKPOINT_DB_URL is not set")
+        pytest.skip("no Postgres here: set CHECKPOINT_DB_URL")
+    store = PostgresSpend(url)
+    with store.pool.connection() as conn:  # kill the pooled connection server-side, as an idle drop does
+        pid = conn.execute("SELECT pg_backend_pid()").fetchone()[0]
+    with __import__("psycopg").connect(url, autocommit=True) as admin:
+        admin.execute("SELECT pg_terminate_backend(%s)", (pid,))
+    assert store.total(date(1999, 12, 30)) == 0.0  # works: the pool checked and replaced it
+    store.close()
 
 
 # ── Starting the live copilot (#68) ─────────────────────────────────────

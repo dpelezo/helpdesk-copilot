@@ -188,23 +188,26 @@ class PostgresGapStore:
     )"""
 
     def __init__(self, url: str):
-        import psycopg
+        from app.db import pool
 
-        self.conn = psycopg.connect(url, autocommit=True)
-        self.conn.execute(self.DDL)
+        self.pool = pool(url, max_size=2)  # a pool, not one connection: it survives idle drops (#68)
+        with self.pool.connection() as conn:
+            conn.execute(self.DDL)
 
     def add(self, gap: Gap) -> int:
-        self.conn.execute("INSERT INTO knowledge_gaps (key, ticket, gap) VALUES (%s, %s, %s) "
-                          "ON CONFLICT (key, ticket) DO NOTHING", (gap.key, gap.ticket, json.dumps(asdict(gap))))
-        return self.conn.execute("SELECT count(*) FROM knowledge_gaps WHERE key = %s", (gap.key,)).fetchone()[0]
+        with self.pool.connection() as conn:
+            conn.execute("INSERT INTO knowledge_gaps (key, ticket, gap) VALUES (%s, %s, %s) "
+                         "ON CONFLICT (key, ticket) DO NOTHING", (gap.key, gap.ticket, json.dumps(asdict(gap))))
+            return conn.execute("SELECT count(*) FROM knowledge_gaps WHERE key = %s", (gap.key,)).fetchone()[0]
 
     def summaries(self) -> list[GapSummary]:
-        rows = self.conn.execute("SELECT gap FROM knowledge_gaps ORDER BY flagged_at, ticket").fetchall()
+        with self.pool.connection() as conn:
+            rows = conn.execute("SELECT gap FROM knowledge_gaps ORDER BY flagged_at, ticket").fetchall()
         return summarise([Gap(**{k: tuple(v) if isinstance(v, list) else v for k, v in r[0].items()})
                           for r in rows])
 
     def close(self) -> None:
-        self.conn.close()
+        self.pool.close()
 
 
 DEFAULT_PATH = Path("data/gaps.jsonl")

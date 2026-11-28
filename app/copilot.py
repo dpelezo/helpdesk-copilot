@@ -73,19 +73,25 @@ class PostgresSpend:
     DDL = "CREATE TABLE IF NOT EXISTS assist_spend (day DATE PRIMARY KEY, usd NUMERIC(12, 6) NOT NULL DEFAULT 0)"
 
     def __init__(self, url: str):
-        import psycopg
+        from app.db import pool
 
-        self.conn = psycopg.connect(url, autocommit=True)
-        self.conn.execute(self.DDL)
+        self.pool = pool(url, max_size=2)
+        with self.pool.connection() as conn:
+            conn.execute(self.DDL)
 
     def total(self, day: date) -> float:
-        row = self.conn.execute("SELECT usd FROM assist_spend WHERE day = %s", (day,)).fetchone()
+        with self.pool.connection() as conn:
+            row = conn.execute("SELECT usd FROM assist_spend WHERE day = %s", (day,)).fetchone()
         return float(row[0]) if row else 0.0
 
     def add(self, day: date, usd: float) -> float:
-        row = self.conn.execute("INSERT INTO assist_spend (day, usd) VALUES (%s, %s) ON CONFLICT (day) "
-                                "DO UPDATE SET usd = assist_spend.usd + EXCLUDED.usd RETURNING usd", (day, usd)).fetchone()
+        with self.pool.connection() as conn:
+            row = conn.execute("INSERT INTO assist_spend (day, usd) VALUES (%s, %s) ON CONFLICT (day) "
+                               "DO UPDATE SET usd = assist_spend.usd + EXCLUDED.usd RETURNING usd", (day, usd)).fetchone()
         return float(row[0])
+
+    def close(self) -> None:
+        self.pool.close()
 
 
 @dataclass
