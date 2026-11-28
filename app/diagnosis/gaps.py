@@ -8,6 +8,8 @@ Two kinds, strongest first:
   findings alone, so the same fault from tickets linked to different issues is one gap.
 - ``no_supported_cause``: the diagnosis ended without a cause and no check showed a clear fault.
   Often a ticket that should escalate anyway; keyed by the issues it was linked to.
+- ``followup_not_covered`` (#87): after the diagnosis, the employee asked something the published
+  knowledge does not answer, so it was handed off. Keyed by the cause and the question.
 
 A **finding** is a check result field in a clearly unhealthy state, read by fixed rules below,
 with no model call. The rules name states, not causes: they do not know the catalog.
@@ -25,7 +27,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-GapKind = Literal["no_supported_cause", "unexplained_finding"]
+GapKind = Literal["no_supported_cause", "unexplained_finding", "followup_not_covered"]
 
 # A finding: (tool, field, test). Thresholds are states anyone would call unhealthy.
 _RULES: dict[str, list[tuple[str, Any]]] = {
@@ -81,7 +83,10 @@ class Gap:
     @property
     def key(self) -> str:
         """The same gap from several tickets: the same findings, or with none, the same linked issues."""
-        basis = sorted(self.findings) if self.kind == "unexplained_finding" else sorted(self.issues)
+        if self.kind == "followup_not_covered":  # the same question about the same cause
+            basis = [*self.hypotheses, " ".join(self.reason.lower().split())]
+        else:
+            basis = sorted(self.findings) if self.kind == "unexplained_finding" else sorted(self.issues)
         return hashlib.sha256(json.dumps([self.kind, basis]).encode()).hexdigest()[:16]
 
 
@@ -140,7 +145,7 @@ def summarise(gaps: list[Gap]) -> list[GapSummary]:
             s.count += 1
             s.tickets.append(g.ticket)
             s.issues += [i for i in g.issues if i not in s.issues]
-    strength = {"unexplained_finding": 0, "no_supported_cause": 1}
+    strength = {"unexplained_finding": 0, "no_supported_cause": 1, "followup_not_covered": 2}
     return sorted(by_key.values(), key=lambda s: (strength[s.kind], -s.count, s.key))
 
 

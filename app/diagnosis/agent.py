@@ -360,6 +360,12 @@ class Diagnoser:
                     yield event
             yield await self.result(config)
 
+    async def state(self, thread: str) -> Diagnosis | None:
+        """A thread's diagnosis as it stands, from its checkpoint, or None for an unknown thread."""
+        if await self.ticket_of(thread) is None:
+            return None
+        return await self.result({"configurable": {"thread_id": thread}})
+
     async def ticket_of(self, thread: str) -> dict[str, str] | None:
         """The ticket a thread diagnosed, from its checkpoint."""
         snapshot = await self.graph.aget_state({"configurable": {"thread_id": thread}})

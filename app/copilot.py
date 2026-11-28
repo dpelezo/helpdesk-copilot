@@ -27,6 +27,7 @@ from typing import Any
 from app import tracing
 from app.diagnosis.agent import Diagnoser, Diagnosis
 from app.diagnosis.checks import CheckRunner
+from app.diagnosis.followup import Context, FollowupAgent
 from app.diagnosis.gate import ActionRunner
 from app.diagnosis.supervisor import PolicyAnswerer, route
 from app.mock import tickets as ticket_set
@@ -162,6 +163,7 @@ class Copilot:
                  budget: DailyBudget | None = None, company: Company | None = None) -> None:
         self.model, self.retriever, self.answerer, self.diagnoser, self.gaps = model, retriever, answerer, diagnoser, gaps
         self.budget = budget or DailyBudget(None)
+        self.followups = FollowupAgent(model, answerer)
         self.company = company or generate()
         self.tickets = {t.id: t for split in ("tuning", "heldout")
                         for t in ticket_set.generate_split(split, self.company)}
@@ -245,6 +247,42 @@ class Copilot:
                 yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
         finally:
             await self._spend(before)
+
+    async def followup(self, thread: str, text: str):
+        """Another message in a ticket's thread (#87): chat, a grounded answer, a hand-off with a gap,
+        a policy answer, or a new diagnosis for a different problem."""
+        await asyncio.to_thread(self.budget.check)
+        text = (text or "").strip()[:2000]
+        if not text:
+            raise Refused("write a message")
+        ticket = await self.diagnoser.ticket_of(thread)
+        if ticket is None:
+            raise Refused(f"no ticket {thread}", status=404)
+        d = await self.diagnoser.state(thread)
+        ctx = Context(ticket=ticket["id"], subject=ticket["subject"], cause=d.cause, stop=d.stop, last_reply=d.reply)
+        before, spent = self._used(), False
+        try:
+            with tracing.span(f"followup {ticket['id']}", **{"ticket.id": ticket["id"], "thread": thread}):
+                yield {"step": "followup", "thread": thread, "trace_id": tracing.trace_id()}
+                f = await asyncio.to_thread(self.followups.respond, ctx, text)
+                yield {"step": "turn", "kind": f.kind, "reason": f.reason}
+                if f.new_thread:  # a different problem: a new ticket for the same employee, linked by its events
+                    await self._spend(before)
+                    spent = True
+                    async for event in self.assist(Request(text=text, employee_id=ticket["employee_id"])):
+                        yield event
+                    return
+                gap = None
+                if f.gap is not None:
+                    count = await asyncio.to_thread(self.gaps.add, f.gap) if self.gaps is not None else 1
+                    gap = {**asdict(f.gap), "key": f.gap.key, "count": count}
+                yield {"step": "reply", "kind": f.kind, "reply": f.reply, "citations": f.citations,
+                       "handoff": f.handoff, "gap": gap, "dropped": len(f.dropped), "guarded": f.guarded,
+                       "error": f.error}
+                yield {"step": "done", "kind": "followup", "handoff": f.handoff}
+        finally:
+            if not spent:
+                await self._spend(before)
 
     def _final(self, d: Diagnosis, ticket_id: str) -> dict[str, Any]:
         """The last event. For a planted problem it reveals the cause, after the diagnosis: the model never sees it.
