@@ -10,7 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
-from app.api.assist import copilot  # noqa: E402  (needs the env loaded above)
+from app.api.assist import close as close_assist  # noqa: E402  (needs the env loaded above)
+from app.api.assist import copilot  # noqa: E402
 from app.api.assist import router as assist_router  # noqa: E402
 from app.api.reviews import router as review_router  # noqa: E402
 
@@ -32,6 +33,7 @@ async def lifespan(_: FastAPI):
     yield
     if task:
         task.cancel()
+    await close_assist()
 
 
 app = FastAPI(
