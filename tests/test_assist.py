@@ -394,3 +394,24 @@ def test_sign_in_cards_and_status_answer_without_building(fresh):
     assert cards.status_code == 200 and len(cards.json()) == 12
     assert client.get("/api/v1/assist/status", headers=AUTH).json() == {"live": "idle"}
     assert client.get("/api/v1/assist/status").status_code in (401, 403)
+
+
+@pytest.mark.parametrize("env, user", [
+    ({"NEO4J_USER": "a"}, "a"),
+    ({"NEO4J_USERNAME": "1a2b3c4d"}, "1a2b3c4d"),  # AuraDB's credentials file
+    ({}, "neo4j"),
+])
+def test_the_neo4j_user_comes_from_either_name(monkeypatch, env, user):
+    import neo4j
+
+    from app.knowledge import publish
+
+    for name in ("NEO4J_USER", "NEO4J_USERNAME"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("NEO4J_URI", "neo4j+s://example.databases.neo4j.io")
+    seen = {}
+    monkeypatch.setattr(neo4j.GraphDatabase, "driver", lambda uri, auth: seen.update(auth=auth))
+    publish.connect()
+    assert seen["auth"][0] == user

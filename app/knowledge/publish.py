@@ -339,13 +339,17 @@ class GraphStore:
 
 
 def connect():
-    """A driver from NEO4J_URI, NEO4J_USER and NEO4J_PASSWORD (AuraDB or the local container)."""
+    """A driver from NEO4J_URI, NEO4J_USER and NEO4J_PASSWORD (AuraDB or the local container).
+
+    AuraDB's credentials file names the user NEO4J_USERNAME, and newer instances use the instance
+    ID rather than ``neo4j``, so that name is read too."""
     from neo4j import GraphDatabase
 
     uri = os.environ.get("NEO4J_URI")
     if not uri:
         raise PublishError("NEO4J_URI is not set")
-    return GraphDatabase.driver(uri, auth=(os.environ.get("NEO4J_USER", "neo4j"), os.environ.get("NEO4J_PASSWORD", "")))
+    user = os.environ.get("NEO4J_USER") or os.environ.get("NEO4J_USERNAME") or "neo4j"
+    return GraphDatabase.driver(uri, auth=(user, os.environ.get("NEO4J_PASSWORD", "")))
 
 
 def _show(m: Manifest) -> str:
