@@ -4,6 +4,7 @@
     POST /api/v1/assist                       {"scenario": "HO-022", "text": "..."}, {"ticket_id": "HO-063"},
                                               or {"text": "...", "employee_id": "E012"}
     POST /api/v1/assist/{thread}/approval     {"action": "approve", "approver": "...", "identity_verified": true}
+    POST /api/v1/assist/{thread}/message      {"text": "..."}: a follow-up in the ticket's thread (#87)
 
 Both answer ``text/event-stream``: one ``data: {json}`` line per step. API-key auth, a per-client
 rate limit and the daily dollar cap apply before anything runs.
@@ -94,6 +95,10 @@ def client_ip(request: Request) -> str:
         if named:
             return named[:64]
     return request.client.host if request.client else "unknown"
+
+
+class FollowupBody(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
 
 
 class AssistBody(BaseModel):
@@ -195,6 +200,18 @@ async def assist(body: AssistBody, request: Request, service: Copilot = Depends(
     except Refused as error:
         raise HTTPException(error.status, str(error)) from error
     _, stream = await _first(service.assist(AssistRequest(**body.model_dump())))
+    return StreamingResponse(_events(stream), media_type="text/event-stream")
+
+
+@router.post("/{thread}/message")
+async def message(thread: str, body: FollowupBody, request: Request, service: Copilot = Depends(copilot),
+                  limit: RateLimiter = Depends(limiter)) -> StreamingResponse:
+    """Another message in the ticket's thread (#87): it counts toward the visitor's rate limit."""
+    try:
+        limit.check(client_ip(request))
+    except Refused as error:
+        raise HTTPException(error.status, str(error)) from error
+    _, stream = await _first(service.followup(thread, body.text))
     return StreamingResponse(_events(stream), media_type="text/event-stream")
 
 
