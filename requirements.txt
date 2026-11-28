@@ -27,4 +27,12 @@ mcp==2.3.0
 neo4j==6.4.1
 langgraph-checkpoint-postgres==3.2.1
 psycopg-pool==3.3.3
+opentelemetry-sdk==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
+opentelemetry-exporter-otlp-proto-common==1.45.2
+opentelemetry-exporter-http-transport==0.66b2
+opentelemetry-exporter-otlp-common==0.66b2
+opentelemetry-proto==1.45.2
+opentelemetry-semantic-conventions==0.66b2
+googleapis-common-protos==1.75.0
 pytz==2026.6

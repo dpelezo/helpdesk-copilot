@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.evals.baseline import MAX_TOKENS, SYSTEM, Model, Run, parse_cause
+from app import tracing
 from app.diagnosis.hypotheses import Hypothesis
 from app.evals.score import Prediction, chance_accuracy, score
 from app.knowledge import catalog_graph
@@ -101,6 +102,13 @@ class GraphRetriever:
         return self.store.query(_CAUSES, rid=self.release_id, issue=issue)
 
     def retrieve(self, query: str) -> Retrieved:
+        with tracing.span("retrieve", release=self.release_id) as span:
+            got = self._retrieve(query)
+            tracing.set_attrs(span, entry=got.entry, issues=got.issues, hypotheses=[h.cause for h in got.hypotheses],
+                              shown=got.shown)
+            return got
+
+    def _retrieve(self, query: str) -> Retrieved:
         entry = [node for node, _ in self.store.similar(query, self.embed, self.model, k=ENTRY_K,
                                                          kinds=("issue", "cause"), release_id=self.release_id)]
         issues = issues_for(entry, self.owner)

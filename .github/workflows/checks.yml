@@ -9,6 +9,9 @@ name: checks
 on:
   workflow_dispatch:
     inputs:
+      limit:
+        description: "Only the first N tickets of each split (a cheap traced run, not a score). Empty: all"
+        default: ""
       token_budget:
         description: "Token budget per split run. Condition B held-out measured: ~132k tokens; C adds check results"
         default: "300000"
@@ -39,6 +42,10 @@ jobs:
           --health-retries 20
     env:
       TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
+      # Tracing (#55): one Langfuse trace per ticket when these secrets exist; off otherwise.
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST || 'https://cloud.langfuse.com' }}
       LLM_TOKEN_BUDGET: ${{ inputs.token_budget || '300000' }}
       LLM_MODEL: zai-org/GLM-5.2
       LLM_EMBED_MODEL: thenlper/gte-large
@@ -69,10 +76,14 @@ jobs:
           restore-keys: embeddings-
 
       - name: Tuning tickets
-        run: python -m app.evals.condition_c --split tuning
+        env:
+          LIMIT: ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
+        run: python -m app.evals.condition_c --split tuning $LIMIT
 
       - name: Held-out tickets
-        run: python -m app.evals.condition_c --split heldout | tee summary.md
+        env:
+          LIMIT: ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
+        run: python -m app.evals.condition_c --split heldout $LIMIT | tee summary.md
 
       - name: Save embeddings for the next run
         if: always()

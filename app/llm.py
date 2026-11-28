@@ -137,16 +137,31 @@ class ChatClient:
         if tools:
             body["tools"] = tools
             body["tool_choice"] = "auto"
-        data, seconds = self._post("chat/completions", body, self.model)
-        try:
-            choice = data["choices"][0]
-            message = choice["message"]
-        except (KeyError, IndexError, TypeError):
-            raise LLMError(f"{self.model}: no message in the response") from None
-        usage = data.get("usage") or {}
-        self.calls += 1
-        self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
-        self.completion_tokens += int(usage.get("completion_tokens") or 0)
+        from app import tracing
+
+        with tracing.span(f"chat {self.model}", **{"gen_ai.operation.name": "chat", "gen_ai.system": "openai",
+                                                    "gen_ai.request.model": self.model,
+                                                    "gen_ai.request.max_tokens": max_tokens}) as span:
+            if tracing.content_enabled():
+                tracing.set_attrs(span, **{"gen_ai.prompt": messages})
+            data, seconds = self._post("chat/completions", body, self.model)
+            try:
+                choice = data["choices"][0]
+                message = choice["message"]
+            except (KeyError, IndexError, TypeError):
+                raise LLMError(f"{self.model}: no message in the response") from None
+            usage = data.get("usage") or {}
+            self.calls += 1
+            self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+            self.completion_tokens += int(usage.get("completion_tokens") or 0)
+            tracing.set_attrs(span, **{
+                "gen_ai.usage.input_tokens": int(usage.get("prompt_tokens") or 0),
+                "gen_ai.usage.output_tokens": int(usage.get("completion_tokens") or 0),
+                "gen_ai.response.finish_reasons": str(choice.get("finish_reason")),
+                "latency_seconds": round(seconds, 3),
+            })
+            if tracing.content_enabled():
+                tracing.set_attrs(span, **{"gen_ai.completion": message.get("content") or ""})
         return Reply(message=message, usage=usage, seconds=seconds, finish_reason=choice.get("finish_reason"))
 
     def embed(self, texts: list[str], model: str | None = None) -> list[list[float]]:
@@ -158,7 +173,11 @@ class ChatClient:
             raise BudgetExceeded(f"{chosen}: token budget of {self.budget:,} spent ({self.used:,} used)")
         if not texts:
             return []
-        data, _ = self._post("embeddings", {"model": chosen, "input": texts}, chosen)
+        from app import tracing
+
+        with tracing.span(f"embeddings {chosen}", **{"gen_ai.operation.name": "embeddings",
+                                                     "gen_ai.request.model": chosen, "inputs": len(texts)}):
+            data, _ = self._post("embeddings", {"model": chosen, "input": texts}, chosen)
         try:
             rows = sorted(data["data"], key=lambda row: row["index"])
             vectors = [[float(x) for x in row["embedding"]] for row in rows]
