@@ -74,6 +74,34 @@ Neither is tuned here: these are held-out tickets.
 
 Per issue (C): 100% on 8 of 10 issues; account locked 88.9%, VPN 90.0%, MFA lockout 50.0% (the misdirection the eval was built around, now only a retrieval problem). Tuning split: 80.0% (16 of 20). All 4 misses are disk-space tickets: 2 escalated, 1 reply cut off at the token limit, and 1 named `install-disk-full`, another issue's cause. Cost: held-out 148,827 tokens, tuning 36,527; the query embeddings came from the cache. One run per split: the jump from 28% to 93% is far outside run-to-run variation. Files: `checks-heldout.json`, `checks-tuning.json` (every ticket's checks with arguments and results, the reason, the draft reply, entry nodes and hypotheses).
 
+## Supervisor and policy answers (issue #52)
+
+Every request is routed first: **troubleshoot** (something is broken for this person) or **policy** (a rule or how-to question). Policy questions are answered from the 3 closest handbook sections (vectors), with section ids cited and the handbook's own words for numbers and rules. Scored by `app/evals/policy_score.py`, merged on its own before the code (#61). Each question is answered even when misrouted, so routing and answers are measured apart; *fully correct* needs both.
+
+| Split | Items routed | Routing accuracy | Questions → policy | Tickets → troubleshoot | Citations correct | Facts stated | Fully correct | Invented citations |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tuning | 28 | 96.4% | 87.5% | 100% | 100% | 100% | 87.5% (7 of 8) | 0 |
+| **Held-out** | 122 | **96.7%** | 81.8% | **100%** | **95.5%** | 90.0% | **68.2%** (15 of 22) | **0** |
+
+**Every held-out question that was not fully correct:**
+
+| Question | What happened | Kind |
+| --- | --- | --- |
+| PQ-004 *New phone, authenticator* | Routed to troubleshooting; the answer itself was fully right | Routing |
+| PQ-015 *Laptop blocked after skipped updates* | Routed to troubleshooting; answer fully right | Routing |
+| PQ-019 *Clicked a link in a suspicious email* | Routed to troubleshooting; answer fully right | Routing |
+| PQ-022 *Email down for everyone* | Routed to troubleshooting; answer fully right | Routing |
+| PQ-006 *Unlock by replying to email?* | Right sections and substance; wrote "verify your identity" where the fact is "verifying your identity" | Strict fact match |
+| PQ-020 *Forward phishing to IT?* | Right section and substance; wrote "you should not forward" where the fact is "do not forward" | Strict fact match |
+| PQ-016 *Personal Dropbox on a work laptop* | Retrieval missed `sw-4` (personal cloud storage). The answer said the handbook does not cover it and offered to escalate, rather than inventing a rule; it cited `dev-2` for a related point | Retrieval |
+
+- **Routing errors only go one way**, and the safe way: all 4 were questions that describe a situation ("I clicked a link…", "email is down…"), sent to troubleshooting with high confidence. No ticket was sent to policy. On the troubleshooting path the copilot runs checks and can escalate, so a misroute costs a check, not a wrong rule.
+- **Answers never invented a citation or a rule.** Of the 22 answers, 19 stated every required fact (2 more did so in other words), and the one retrieval miss was declined, not made up.
+- **The scorer is strict on purpose** and is not changed after seeing held-out results. A looser fact match would score PQ-006 and PQ-020 correct, but that is a scorer change for its own PR, judged on the tuning split.
+- Low-confidence routes: none, so the low-confidence rule never fired.
+
+Tuning: the one miss is PQ-029, routed to troubleshooting, with a fully right answer. Cost: held-out 70,880 tokens in 166 calls (22 routes and answers, 100 ticket routes), tuning 17,452. Files: `policy-heldout.json`, `policy-tuning.json` (every route with its reason, every answer with retrieved and cited sections).
+
 ## Run history
 
 | Date | Condition | Held-out accuracy | Note |
@@ -82,6 +110,7 @@ Per issue (C): 100% on 8 of 10 issues; account locked 88.9%, VPN 90.0%, MFA lock
 | 2026-11-28 | A | **29.0%** | Limit raised to 4,096; prompt, documents and scorer unchanged. 3 replies still cut off, scored as wrong. |
 | 2026-11-28 | B | **28.0%** | Graph retrieval over the cause catalog, same prompt and scorer. Right cause shown 93.5% (A 82.6%). 2 invalid replies. |
 | 2026-11-28 | C | **93.0%** | B plus up to 4 read-only checks (2.63 on average). 0 invalid replies. 6 of 7 misses are retrieval misses read correctly; 1 is the planner's budget. |
+| 2026-11-28 | Policy | **68.2%** fully correct | Routing 96.7% on 122 items, no ticket sent to policy; citations 95.5%, facts 90.0%, no invented citation. 4 misroutes, 2 strict fact matches, 1 retrieval miss. |
 
 Each run: one model call per ticket (C: one decision call per ticket, after its checks), temperature 0, `zai-org/GLM-5.2` on Telnyx. The JSON files hold every ticket's retrieved documents, prediction, tokens and latency.
 
