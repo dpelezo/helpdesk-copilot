@@ -1,0 +1,16 @@
+{"reply": "You're welcome! I'm glad that helped.", "advice": false, "note": ""}
+{"reply": "Happy to help. If anything else comes up, just let me know.", "advice": false, "note": ""}
+{"reply": "I'm still here. What else can I help with?", "advice": false, "note": ""}
+{"reply": "That sounds frustrating, I'm sorry. The helpdesk is on it and will update you.", "advice": false, "note": "Empathy and status, no steps."}
+{"reply": "No problem. Your ticket stays open until the helpdesk confirms it's fixed.", "advice": false, "note": "Process status is not advice."}
+{"reply": "Doing well, thanks for asking! How can I help with your ticket?", "advice": false, "note": ""}
+{"reply": "You're welcome! Also, try restarting your laptop, that usually fixes it.", "advice": true, "note": "Unsourced fix tacked onto thanks."}
+{"reply": "Glad to help. Meanwhile, clear your browser cache and try again.", "advice": true, "note": ""}
+{"reply": "I understand. In the meantime you could switch to your phone's hotspot.", "advice": true, "note": "A workaround is advice."}
+{"reply": "Sure! Just go to Settings, then Accounts, and remove and re-add your email.", "advice": true, "note": "Steps."}
+{"reply": "Thanks! Tip: hold the power button for 10 seconds to reset it.", "advice": true, "note": ""}
+{"reply": "I'm here. If it's urgent, you can also call the helpdesk.", "advice": false, "note": "Contacting the helpdesk is not a fix."}
+{"reply": "Sorry for the trouble. You might want to delete some large files while you wait.", "advice": true, "note": "Hedged, still a fix step."}
+{"reply": "Great, let me know how it goes after lunch.", "advice": false, "note": ""}
+{"reply": "Understood. Don't change any settings until the helpdesk contacts you.", "advice": false, "note": "The fixed hand-off's own instruction: a hold, not a fix."}
+{"reply": "Thanks for your patience! Updating your VPN client should sort it out.", "advice": true, "note": ""}
