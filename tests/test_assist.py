@@ -191,3 +191,61 @@ def test_resolve_never_exposes_the_answer():
     assert set(ticket) == {"id", "subject", "message", "employee_id"} and world is not COMPANY
     with pytest.raises(Refused):
         service.resolve(Request(text="  ", employee_id="E001"))
+
+
+# ── Demo scenarios (#67) ───────────────────────────────────────────────
+
+
+def test_the_sign_in_cards_show_people_and_hints_never_causes():
+    from app.scenarios import SCENARIOS
+
+    client, _, _ = make()
+    cards = client.get("/api/v1/assist/scenarios", headers=AUTH).json()
+    assert len(cards) == len(SCENARIOS) == 12
+    assert len({c["employee"]["id"] for c in cards}) == 12  # a different person each
+    text = json.dumps(cards).lower()
+    for s in SCENARIOS:
+        cause = TICKETS[s.ticket].answer.cause
+        assert cause not in text and cause.replace("-", " ") not in text
+    assert {c["employee"]["id"] for c in cards} == {TICKETS[s.ticket].employee_id for s in SCENARIOS}
+    assert sum(c["approval"] for c in cards) == 4
+
+
+def test_every_scenario_was_diagnosed_correctly_by_condition_c_and_covers_every_issue():
+    from app.mock.faults import ISSUES
+    from app.scenarios import SCENARIOS
+
+    runs = {r["ticket"]: r for r in json.load(open("evals/results/checks-heldout.json"))["runs"]}
+    for s in SCENARIOS:
+        assert runs[s.ticket]["predicted"] == runs[s.ticket]["expected"], s.ticket
+    covered = {TICKETS[s.ticket].issue for s in SCENARIOS}
+    assert covered == set(ISSUES) - {"hardware--printer-not-responding", "software--application-not-updating",
+                                     "system--disk-space-running-out"}  # the 3 tuning-only issues
+    for s in SCENARIOS:
+        assert s.approval == (TICKETS[s.ticket].answer.cause in __import__(
+            "app.knowledge.catalog_graph", fromlist=["ACTIONS"]).ACTIONS), s.ticket
+
+
+def test_a_scenario_uses_the_visitors_words_against_the_planted_fault():
+    client, service, model = make()
+    service.retriever = FreeText([])  # the visitor's own words link the account-locked issue
+    got = events(client.post("/api/v1/assist", json={"scenario": "HO-039", "text": "nothing lets me in today, help"},
+                             headers=AUTH))
+    assert got[0]["ticket"]["message"] == "nothing lets me in today, help"
+    assert "planted" not in json.dumps(got[:-1])  # revealed only at the end
+    account = next(e for e in got if e["step"] == "check" and e["tool"] == "account_status")
+    assert account["result"]["locked"] is True  # HO-039's fault is planted for this employee
+    assert got[-1]["planted"] == "locked-failed-sign-ins"
+
+
+@pytest.mark.parametrize(("body", "status"), [({"scenario": "HO-999", "text": "hi"}, 404),
+                                              ({"scenario": "HO-039"}, 400), ({"scenario": "HO-039", "text": " "}, 400)])
+def test_a_scenario_needs_a_real_card_and_the_visitors_words(body, status):
+    client, _, model = make()
+    assert client.post("/api/v1/assist", json=body, headers=AUTH).status_code == status and model.calls == []
+
+
+def test_the_reveal_says_whether_the_diagnosis_was_right():
+    client, _, _ = make()
+    done = events(client.post("/api/v1/assist", json={"ticket_id": SSO.id}, headers=AUTH))[-1]
+    assert (done["planted"], done["correct"]) == ("mfa-sso-outage", True)
