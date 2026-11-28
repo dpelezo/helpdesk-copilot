@@ -1,0 +1,230 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-027",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-027",
+   "subject": "VPN error",
+   "message": "Hi IT,\n\nThe VPN client shows an error and gives up after a few seconds.\n\nThanks,\nCaend",
+   "employee_id": "E046"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "vpn-gateway-outage",
+   "vpn-certificate-expired",
+   "network--vpn-not-connecting",
+   "vpn-client-outdated",
+   "av-remote-vpn-expired"
+  ],
+  "issues": [
+   "network--vpn-not-connecting",
+   "security--antivirus-not-updating"
+  ],
+  "hypotheses": [
+   {
+    "cause": "vpn-certificate-expired",
+    "issue": "VPN not connecting",
+    "summary": "The VPN client certificate has expired.",
+    "fix": "Issue a new VPN client certificate.",
+    "checks": [
+     "vpn_certificate_status",
+     "vpn_last_session"
+    ],
+    "action": null
+   },
+   {
+    "cause": "vpn-client-outdated",
+    "issue": "VPN not connecting",
+    "summary": "The VPN client is too old for the gateway.",
+    "fix": "Update the VPN client from the software catalog.",
+    "checks": [
+     "vpn_last_session"
+    ],
+    "action": null
+   },
+   {
+    "cause": "vpn-gateway-outage",
+    "issue": "VPN not connecting",
+    "summary": "The VPN service has an outage.",
+    "fix": "Tell the employee about the outage and link the status page.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "vpn-account-locked",
+    "issue": "VPN not connecting",
+    "summary": "The employee's account is locked, so VPN sign-in fails.",
+    "fix": "Unlock the account.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "unlock_account"
+   },
+   {
+    "cause": "av-definitions-stale",
+    "issue": "Antivirus not updating",
+    "summary": "Antivirus definitions are days old and the device is out of compliance.",
+    "fix": "Force a definitions update and check the antivirus service.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "av-low-disk",
+    "issue": "Antivirus not updating",
+    "summary": "There is no disk space for new definitions.",
+    "fix": "Free disk space, then update definitions.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "av-remote-vpn-expired",
+    "issue": "Antivirus not updating",
+    "summary": "A remote device cannot reach the update server because its VPN certificate expired.",
+    "fix": "Issue a new VPN certificate; definitions then update.",
+    "checks": [
+     "device_health",
+     "vpn_certificate_status"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E046"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D046",
+   "os": "macOS 15",
+   "os_build": "15.1",
+   "disk_free_gb": 115,
+   "disk_free_percent": 44.9,
+   "cpu_temp_c": 46,
+   "compliant": true,
+   "antivirus_definitions_age_days": 1,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "vpn_certificate_status"
+ },
+ {
+  "step": "check",
+  "tool": "vpn_certificate_status",
+  "arguments": {
+   "employee": "E046"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E046",
+   "expires": "2026-11-28",
+   "days_left": -3,
+   "expired": true
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "vpn_last_session"
+ },
+ {
+  "step": "check",
+  "tool": "vpn_last_session",
+  "arguments": {
+   "employee": "E046"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E046",
+   "client_version": "5.2.3",
+   "last_error": "Certificate validation failed"
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "vpn-certificate-expired",
+  "stop": "supported",
+  "reason": "The VPN certificate status shows expired=true with days_left=-3, and the last session error is 'Certificate validation failed'.",
+  "requested_check": null
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "vpn-certificate-expired",
+  "stop": "supported",
+  "reason": "The VPN certificate status shows expired=true with days_left=-3, and the last session error is 'Certificate validation failed'.",
+  "reply": "Hi Caend, your VPN client certificate expired three days ago, which is why the connection fails. I'll issue you a new certificate right away\u2014no action needed from you. Once it's installed, the VPN should connect normally.",
+  "fix": "Issue a new VPN client certificate.",
+  "sources": [],
+  "checks": 4,
+  "awaiting_approval": false,
+  "proposal": null,
+  "action": null,
+  "gap": null,
+  "tokens": 1320,
+  "planted": "vpn-certificate-expired",
+  "correct": true
+ }
+]

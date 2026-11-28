@@ -1,0 +1,208 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-085",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-085",
+   "subject": "MFA not working",
+   "message": "Hi IT,\n\nI can't get past the MFA step when I sign in. I already restarted and tried again, same result. It started this morning.\n\nThanks,\nWeizer",
+   "employee_id": "E049"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "mfa-locked",
+   "mfa-not-enrolled",
+   "identity--mfa-lockout",
+   "wifi-password-expired",
+   "mfa-sso-outage"
+  ],
+  "issues": [
+   "identity--mfa-lockout",
+   "network--wi-fi-not-connecting"
+  ],
+  "hypotheses": [
+   {
+    "cause": "mfa-locked",
+    "issue": "MFA lockout",
+    "summary": "MFA is locked after too many failed codes.",
+    "fix": "Reset MFA.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "reset_mfa"
+   },
+   {
+    "cause": "mfa-not-enrolled",
+    "issue": "MFA lockout",
+    "summary": "MFA enrolment was lost (for example a new phone).",
+    "fix": "Reset MFA so they can enrol again.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "reset_mfa"
+   },
+   {
+    "cause": "mfa-sso-outage",
+    "issue": "MFA lockout",
+    "summary": "The single sign-on service has an outage.",
+    "fix": "Tell the employee about the outage; do not reset MFA.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-service-degraded",
+    "issue": "Wi-Fi not connecting",
+    "summary": "Office Wi-Fi is degraded.",
+    "fix": "Share the incident status; use a wired connection meanwhile.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-password-expired",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The password has expired, so network sign-in is rejected.",
+    "fix": "Guide the employee through a self-service password change.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-device-noncompliant",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The device is out of compliance, so network access control blocks it.",
+    "fix": "Install the pending updates to restore compliance.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "account_status"
+ },
+ {
+  "step": "check",
+  "tool": "account_status",
+  "arguments": {
+   "employee": "E049"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E049",
+   "locked": false,
+   "failed_logins": 0,
+   "lockout_threshold": 5,
+   "password_age_days": 29,
+   "password_expired": false,
+   "mfa_enrolled": true,
+   "mfa_method": "authenticator",
+   "mfa_locked": false,
+   "mailbox_used_gb": 4.0,
+   "mailbox_quota_gb": 50.0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "outage"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E049"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D049",
+   "os": "macOS 15",
+   "os_build": "15.3",
+   "disk_free_gb": 133,
+   "disk_free_percent": 26.0,
+   "cpu_temp_c": 61,
+   "compliant": true,
+   "antivirus_definitions_age_days": 0,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "mfa-sso-outage",
+  "stop": "supported",
+  "reason": "The service_status check shows sso is in outage while account_status confirms MFA is enrolled and not locked.",
+  "requested_check": null
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "mfa-sso-outage",
+  "stop": "supported",
+  "reason": "The service_status check shows sso is in outage while account_status confirms MFA is enrolled and not locked.",
+  "reply": "Hi Weizer, the single sign-on service is currently experiencing an outage, which is why you can't get past the MFA step. Please wait for the service to recover; we won't reset your MFA since this is a system-wide issue. I'll share the incident status with you as soon as we have more details.",
+  "fix": "Tell the employee about the outage; do not reset MFA.",
+  "sources": [],
+  "checks": 3,
+  "awaiting_approval": false,
+  "proposal": null,
+  "action": null,
+  "gap": null,
+  "tokens": 1330,
+  "planted": "mfa-sso-outage",
+  "correct": true
+ }
+]

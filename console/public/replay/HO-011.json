@@ -1,0 +1,202 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-011",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-011",
+   "subject": "Antivirus not updating",
+   "message": "Hi IT,\n\nThe antivirus update fails every time it runs.\n\nThanks,\nSetouth",
+   "employee_id": "E040"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "security--antivirus-not-updating",
+   "av-definitions-stale",
+   "software--application-not-updating",
+   "av-remote-vpn-expired",
+   "app-update-low-disk"
+  ],
+  "issues": [
+   "security--antivirus-not-updating",
+   "software--application-not-updating"
+  ],
+  "hypotheses": [
+   {
+    "cause": "av-definitions-stale",
+    "issue": "Antivirus not updating",
+    "summary": "Antivirus definitions are days old and the device is out of compliance.",
+    "fix": "Force a definitions update and check the antivirus service.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "av-low-disk",
+    "issue": "Antivirus not updating",
+    "summary": "There is no disk space for new definitions.",
+    "fix": "Free disk space, then update definitions.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "av-remote-vpn-expired",
+    "issue": "Antivirus not updating",
+    "summary": "A remote device cannot reach the update server because its VPN certificate expired.",
+    "fix": "Issue a new VPN certificate; definitions then update.",
+    "checks": [
+     "device_health",
+     "vpn_certificate_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "app-update-catalog-degraded",
+    "issue": "Application not updating",
+    "summary": "The software catalog is degraded.",
+    "fix": "Share the incident status and retry later.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "app-update-low-disk",
+    "issue": "Application not updating",
+    "summary": "There is not enough free disk space for the update.",
+    "fix": "Free disk space, then retry the update.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "app-update-waits-for-os",
+    "issue": "Application not updating",
+    "summary": "The app update waits for pending OS updates.",
+    "fix": "Install the OS updates first.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E040"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D040",
+   "os": "Windows 11",
+   "os_build": "26100.2257",
+   "disk_free_gb": 495,
+   "disk_free_percent": 48.3,
+   "cpu_temp_c": 60,
+   "compliant": false,
+   "antivirus_definitions_age_days": 9,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "vpn_certificate_status"
+ },
+ {
+  "step": "check",
+  "tool": "vpn_certificate_status",
+  "arguments": {
+   "employee": "E040"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E040",
+   "expires": "2027-03-18",
+   "days_left": 107,
+   "expired": false
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "av-definitions-stale",
+  "stop": "supported",
+  "reason": "device_health shows antivirus definitions are 9 days old and the device is non-compliant, while disk space is adequate (48.3% free), the VPN certificate is valid (107 days left), and all services are operational.",
+  "requested_check": null
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "av-definitions-stale",
+  "stop": "supported",
+  "reason": "device_health shows antivirus definitions are 9 days old and the device is non-compliant, while disk space is adequate (48.3% free), the VPN certificate is valid (107 days left), and all services are operational.",
+  "reply": "Hi Setouth, your antivirus definitions are 9 days old, which has put your device out of compliance. I'll force a definitions update and check the antivirus service on your device to get it back on track. Please leave your device powered on and connected so the update can complete.",
+  "fix": "Force a definitions update and check the antivirus service.",
+  "sources": [],
+  "checks": 3,
+  "awaiting_approval": false,
+  "proposal": null,
+  "action": null,
+  "gap": null,
+  "tokens": 1354,
+  "planted": "av-definitions-stale",
+  "correct": true
+ }
+]

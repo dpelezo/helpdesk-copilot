@@ -1,0 +1,314 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-046",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-046",
+   "subject": "Urgent: Clicked a bad link?",
+   "message": "Hi IT,\n\nI clicked a link in an email that now looks fake. What should I do? I have a deadline in an hour, please help.\n\nThanks,\nPouzeth",
+   "employee_id": "E003"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "security--phishing-email-detected",
+   "email-service-outage",
+   "outlook-password-expired",
+   "wifi-password-expired",
+   "phishing-suspicious-sign-ins"
+  ],
+  "issues": [
+   "security--phishing-email-detected",
+   "microsoft-office--outlook-not-sending-emails"
+  ],
+  "hypotheses": [
+   {
+    "cause": "phishing-suspicious-sign-ins",
+    "issue": "Phishing email detected",
+    "summary": "Someone is trying the employee's password after a phishing email.",
+    "fix": "Report to security and have the employee change their password now.",
+    "checks": [
+     "account_status",
+     "recent_tickets"
+    ],
+    "action": null
+   },
+   {
+    "cause": "phishing-account-locked",
+    "issue": "Phishing email detected",
+    "summary": "Repeated sign-in attempts after a phishing email locked the account.",
+    "fix": "Report to security, then unlock the account after a password change.",
+    "checks": [
+     "account_status",
+     "recent_tickets"
+    ],
+    "action": "unlock_account"
+   },
+   {
+    "cause": "mailbox-full",
+    "issue": "Outlook not sending emails",
+    "summary": "The mailbox is over its quota.",
+    "fix": "Archive or delete old mail to get under the quota.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "email-service-outage",
+    "issue": "Outlook not sending emails",
+    "summary": "The email service has an outage.",
+    "fix": "Tell the employee about the outage and link the status page.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "outlook-password-expired",
+    "issue": "Outlook not sending emails",
+    "summary": "The password has expired, so the mail client cannot authenticate.",
+    "fix": "Guide the employee through a self-service password change.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "account_status"
+ },
+ {
+  "step": "check",
+  "tool": "account_status",
+  "arguments": {
+   "employee": "E003"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E003",
+   "locked": true,
+   "failed_logins": 9,
+   "lockout_threshold": 5,
+   "password_age_days": 48,
+   "password_expired": false,
+   "mfa_enrolled": true,
+   "mfa_method": "sms",
+   "mfa_locked": false,
+   "mailbox_used_gb": 23.2,
+   "mailbox_quota_gb": 50.0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "recent_tickets"
+ },
+ {
+  "step": "check",
+  "tool": "recent_tickets",
+  "arguments": {
+   "employee": "E003"
+  },
+  "ok": true,
+  "result": [
+   {
+    "id": "T-0902",
+    "opened": "2026-11-30",
+    "summary": "Clicked a link in a fake invoice"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "phishing-account-locked",
+  "stop": "supported",
+  "reason": "The account is locked after 9 failed logins exceeding the threshold of 5, and a recent ticket confirms the employee clicked a link in a fake invoice.",
+  "requested_check": null
+ },
+ {
+  "step": "approval_needed",
+  "proposal": {
+   "tool": "unlock_account",
+   "employee_id": "E003",
+   "cause": "phishing-account-locked",
+   "reason": "The account is locked after 9 failed logins exceeding the threshold of 5, and a recent ticket confirms the employee clicked a link in a fake invoice.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E003",
+      "locked": true,
+      "failed_logins": 9,
+      "lockout_threshold": 5,
+      "password_age_days": 48,
+      "password_expired": false,
+      "mfa_enrolled": true,
+      "mfa_method": "sms",
+      "mfa_locked": false,
+      "mailbox_used_gb": 23.2,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "recent_tickets",
+     "result": [
+      {
+       "id": "T-0902",
+       "opened": "2026-11-30",
+       "summary": "Clicked a link in a fake invoice"
+      }
+     ]
+    },
+    {
+     "tool": "service_status",
+     "result": [
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      }
+     ]
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  }
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "phishing-account-locked",
+  "stop": "supported",
+  "reason": "The account is locked after 9 failed logins exceeding the threshold of 5, and a recent ticket confirms the employee clicked a link in a fake invoice.",
+  "reply": "Hi Pouzeth, thank you for reporting this right away. It looks like someone tried to use your password after you clicked that link, and your account is now locked due to repeated failed sign-in attempts. Please change your password immediately at the self-service portal, and once that's done we'll unlock your account so you can meet your deadline.",
+  "fix": "Report to security, then unlock the account after a password change.",
+  "sources": [],
+  "checks": 3,
+  "awaiting_approval": true,
+  "proposal": {
+   "tool": "unlock_account",
+   "employee_id": "E003",
+   "cause": "phishing-account-locked",
+   "reason": "The account is locked after 9 failed logins exceeding the threshold of 5, and a recent ticket confirms the employee clicked a link in a fake invoice.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E003",
+      "locked": true,
+      "failed_logins": 9,
+      "lockout_threshold": 5,
+      "password_age_days": 48,
+      "password_expired": false,
+      "mfa_enrolled": true,
+      "mfa_method": "sms",
+      "mfa_locked": false,
+      "mailbox_used_gb": 23.2,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "recent_tickets",
+     "result": [
+      {
+       "id": "T-0902",
+       "opened": "2026-11-30",
+       "summary": "Clicked a link in a fake invoice"
+      }
+     ]
+    },
+    {
+     "tool": "service_status",
+     "result": [
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      }
+     ]
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  },
+  "action": null,
+  "gap": null,
+  "tokens": 1311,
+  "planted": "phishing-account-locked",
+  "correct": true
+ }
+]

@@ -1,0 +1,208 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-014",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-014",
+   "subject": "Urgent: Wi-Fi not working",
+   "message": "Hi IT,\n\nMy laptop won't join the office Wi-Fi. I have a deadline in an hour, please help.\n\nThanks,\nFaen",
+   "employee_id": "E030"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "wifi-service-degraded",
+   "network--wi-fi-not-connecting",
+   "email-service-outage",
+   "wifi-password-expired",
+   "printing-service-outage"
+  ],
+  "issues": [
+   "network--wi-fi-not-connecting",
+   "microsoft-office--outlook-not-sending-emails"
+  ],
+  "hypotheses": [
+   {
+    "cause": "wifi-service-degraded",
+    "issue": "Wi-Fi not connecting",
+    "summary": "Office Wi-Fi is degraded.",
+    "fix": "Share the incident status; use a wired connection meanwhile.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-password-expired",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The password has expired, so network sign-in is rejected.",
+    "fix": "Guide the employee through a self-service password change.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-device-noncompliant",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The device is out of compliance, so network access control blocks it.",
+    "fix": "Install the pending updates to restore compliance.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "mailbox-full",
+    "issue": "Outlook not sending emails",
+    "summary": "The mailbox is over its quota.",
+    "fix": "Archive or delete old mail to get under the quota.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "email-service-outage",
+    "issue": "Outlook not sending emails",
+    "summary": "The email service has an outage.",
+    "fix": "Tell the employee about the outage and link the status page.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "outlook-password-expired",
+    "issue": "Outlook not sending emails",
+    "summary": "The password has expired, so the mail client cannot authenticate.",
+    "fix": "Guide the employee through a self-service password change.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "account_status"
+ },
+ {
+  "step": "check",
+  "tool": "account_status",
+  "arguments": {
+   "employee": "E030"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E030",
+   "locked": false,
+   "failed_logins": 0,
+   "lockout_threshold": 5,
+   "password_age_days": 30,
+   "password_expired": false,
+   "mfa_enrolled": true,
+   "mfa_method": "sms",
+   "mfa_locked": false,
+   "mailbox_used_gb": 24.8,
+   "mailbox_quota_gb": 50.0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "degraded"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E030"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D030",
+   "os": "macOS 15",
+   "os_build": "15.3",
+   "disk_free_gb": 141,
+   "disk_free_percent": 55.1,
+   "cpu_temp_c": 58,
+   "compliant": true,
+   "antivirus_definitions_age_days": 1,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "wifi-service-degraded",
+  "stop": "supported",
+  "reason": "The service_status check shows the wifi service is 'degraded', while account_status shows the password is not expired and device_health shows the device is compliant.",
+  "requested_check": null
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "wifi-service-degraded",
+  "stop": "supported",
+  "reason": "The service_status check shows the wifi service is 'degraded', while account_status shows the password is not expired and device_health shows the device is compliant.",
+  "reply": "Hi Faen, our office Wi-Fi service is currently degraded, which is why your laptop can't connect. We're aware of the issue and are working on it; in the meantime, please use a wired connection if possible so you can meet your deadline.",
+  "fix": "Share the incident status; use a wired connection meanwhile.",
+  "sources": [],
+  "checks": 3,
+  "awaiting_approval": false,
+  "proposal": null,
+  "action": null,
+  "gap": null,
+  "tokens": 1183,
+  "planted": "wifi-service-degraded",
+  "correct": true
+ }
+]

@@ -1,7 +1,7 @@
 """Assist API (issue #66): one entry point for the console, streaming each step as server-sent events.
 
     GET  /api/v1/assist/scenarios             the console's sign-in cards
-    POST /api/v1/assist                       {"scenario": "HO-093", "text": "..."}, {"ticket_id": "HO-063"},
+    POST /api/v1/assist                       {"scenario": "HO-022", "text": "..."}, {"ticket_id": "HO-063"},
                                               or {"text": "...", "employee_id": "E012"}
     POST /api/v1/assist/{thread}/approval     {"action": "approve", "approver": "...", "identity_verified": true}
 

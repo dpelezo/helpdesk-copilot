@@ -1,0 +1,159 @@
+/* Kestrel Ridge IT helpdesk. One loud element: the check board, where an unhealthy value lights up.
+   Everything else stays quiet. */
+:root {
+  --ridge: #1f3a4d; /* the company: header, the employee's bubbles */
+  --fog: #eef2f1; /* paper */
+  --ink: #13232e; /* text */
+  --mist: #c9d5d8; /* lines */
+  --signal: #c77d00; /* a finding: the unhealthy value, and only that */
+  --signal-wash: #fbefd9;
+  --clear: #2f7d5b; /* a healthy value */
+  --act: #0e6e7e; /* the helpdesk agent's actions */
+  --muted: #4b5f69;
+  --white: #ffffff;
+  --radius-s: 6px;
+  --radius-l: 14px;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --font: var(--font-body), "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--fog);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--act); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; border-radius: 4px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Top bar ──────────────────────────────────────────────────────── */
+.bar {
+  display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+  padding: 0.9rem clamp(1rem, 3vw, 2rem);
+  background: var(--ridge); color: var(--fog);
+}
+.bar strong { font-size: 1.05rem; letter-spacing: 0.01em; }
+.bar .who { margin-left: auto; font-size: 0.95rem; opacity: 0.92; }
+.bar button {
+  background: transparent; border: 1px solid rgba(238, 242, 241, 0.5); color: var(--fog);
+  padding: 0.25rem 0.75rem; border-radius: var(--radius-s); cursor: pointer;
+}
+.bar button:hover { border-color: var(--fog); }
+
+/* ── Sign in: a staff directory ───────────────────────────────────── */
+.signin { max-width: 62rem; margin: 0 auto; padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 3vw, 2rem) 4rem; }
+.signin h1 { font-size: clamp(1.9rem, 4.2vw, 2.9rem); line-height: 1.1; margin: 0 0 0.75rem; max-width: 22ch; }
+.signin .lede { max-width: 60ch; color: var(--muted); margin: 0 0 2.25rem; }
+.mode { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--mist); border-radius: var(--radius-s); margin-bottom: 1.25rem; background: var(--white); }
+.mode button { border: 0; background: transparent; padding: 0.35rem 0.85rem; border-radius: 4px; cursor: pointer; color: var(--muted); }
+.mode button[aria-pressed="true"] { background: var(--ridge); color: var(--fog); }
+.note { color: var(--muted); font-size: 0.95rem; margin: -0.5rem 0 1.25rem; max-width: 62ch; }
+.directory { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--mist); }
+.directory li { border-bottom: 1px solid var(--mist); }
+.person {
+  display: grid; grid-template-columns: minmax(11rem, 15rem) 1fr auto; gap: 0.25rem 1.5rem; align-items: baseline;
+  width: 100%; text-align: left; background: transparent; border: 0; padding: 1rem 0.5rem; cursor: pointer;
+}
+.person:hover { background: var(--white); }
+.person .name { font-weight: 700; }
+.person .role { color: var(--muted); font-size: 0.95rem; grid-column: 1; }
+.person .says { grid-column: 2; grid-row: 1 / span 2; font-size: 1.05rem; }
+.person .says::before { content: "\201C"; }
+.person .says::after { content: "\201D"; }
+.person .needs { grid-column: 3; grid-row: 1 / span 2; font-size: 0.9rem; color: var(--act); white-space: nowrap; }
+@media (max-width: 640px) {
+  .person { grid-template-columns: 1fr; }
+  .person .says, .person .needs { grid-column: 1; grid-row: auto; }
+}
+
+/* ── The session: employee chat beside the helpdesk's view ────────── */
+/* The session fills the window; each side scrolls on its own, so the newest step stays in view. */
+.session { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); height: calc(100dvh - 3.45rem); }
+.session > .chat { min-height: 0; overflow: hidden; }
+.session > .panel { min-height: 0; overflow-y: auto; }
+.tabs { display: none; }
+@media (max-width: 900px) {
+  .session { grid-template-columns: 1fr; height: calc(100dvh - 6.4rem); }
+  .tabs { display: flex; border-bottom: 1px solid var(--mist); background: var(--white); }
+  .tabs button { flex: 1; border: 0; background: transparent; padding: 0.75rem; cursor: pointer; color: var(--muted); }
+  .tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ridge); }
+  .session[data-tab="chat"] .panel, .session[data-tab="panel"] .chat { display: none; }
+}
+
+.chat { display: flex; flex-direction: column; background: var(--white); border-right: 1px solid var(--mist); min-height: 0; }
+.chat header, .panel header { padding: 1rem clamp(1rem, 2.5vw, 1.75rem) 0.25rem; }
+.chat h2, .panel h2 { font-size: 1.15rem; margin: 0; }
+.chat header p, .panel header p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.95rem; }
+.messages { flex: 1; overflow-y: auto; padding: 1rem clamp(1rem, 2.5vw, 1.75rem); display: flex; flex-direction: column; gap: 0.75rem; }
+.msg { max-width: 34rem; padding: 0.7rem 0.95rem; border-radius: var(--radius-l); white-space: pre-wrap; }
+.msg.me { align-self: flex-end; background: var(--ridge); color: var(--fog); border-bottom-right-radius: var(--radius-s); }
+.msg.desk { align-self: flex-start; background: var(--fog); border-bottom-left-radius: var(--radius-s); }
+.msg.desk .from { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.15rem; }
+.msg.system { align-self: center; background: transparent; color: var(--muted); font-size: 0.92rem; padding: 0.25rem; text-align: center; }
+.cite { font-family: var(--mono); font-size: 0.85em; color: var(--act); }
+.compose { display: flex; gap: 0.5rem; padding: 0.85rem clamp(1rem, 2.5vw, 1.75rem) 1.1rem; border-top: 1px solid var(--mist); }
+.compose textarea { flex: 1; resize: none; min-height: 2.9rem; max-height: 9rem; padding: 0.6rem 0.75rem; border: 1px solid var(--mist); border-radius: var(--radius-s); background: var(--white); }
+.compose button, .primary {
+  background: var(--ridge); color: var(--fog); border: 0; border-radius: var(--radius-s); padding: 0.6rem 1.1rem; cursor: pointer; font-weight: 700;
+}
+.compose button:disabled, .primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── The helpdesk's view ──────────────────────────────────────────── */
+.panel { background: var(--fog); overflow-y: auto; }
+.panel section { padding: 0.75rem clamp(1rem, 2.5vw, 1.75rem); }
+.panel h3 { font-size: 1rem; margin: 0.5rem 0 0.5rem; color: var(--ridge); }
+.empty { color: var(--muted); }
+.route { color: var(--muted); }
+.causes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.causes li { display: grid; grid-template-columns: 1.1rem 1fr; gap: 0.5rem; align-items: baseline; }
+.causes .mark { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 2px solid var(--mist); transform: translateY(0.05rem); }
+.causes li[data-state="chosen"] .mark { background: var(--act); border-color: var(--act); }
+.causes li[data-state="out"] { color: var(--muted); }
+.causes li[data-state="out"] .text { text-decoration: line-through; text-decoration-color: var(--mist); }
+.causes .issue { color: var(--muted); font-size: 0.9rem; }
+
+/* The check board: the one loud thing. */
+.board { display: grid; gap: 0.6rem; }
+.check { background: var(--white); border: 1px solid var(--mist); border-radius: var(--radius-s); overflow: hidden; }
+.check[data-state="running"] { border-style: dashed; }
+.check > summary { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0.75rem; cursor: pointer; list-style: none; }
+.check > summary::-webkit-details-marker { display: none; }
+.check[open] > summary { border-bottom: 1px solid var(--mist); }
+.check:not([data-finding="true"]) > summary .tool { font-weight: 400; }
+.check .tool { font-weight: 700; }
+.check .verdict { font-size: 0.9rem; color: var(--clear); }
+.check[data-finding="true"] { border-color: var(--signal); }
+.check[data-finding="true"] .verdict { color: var(--signal); font-weight: 700; }
+.fields { margin: 0; padding: 0.4rem 0.75rem 0.55rem; display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; font-family: var(--mono); font-size: 0.86rem; }
+.fields dt { color: var(--muted); }
+.fields dd { margin: 0; }
+.fields dd[data-finding="true"] { background: var(--signal-wash); color: #7a4b00; font-weight: 700; padding: 0 0.3rem; border-radius: 3px; justify-self: start; }
+@media (prefers-reduced-motion: no-preference) {
+  .check[data-state="done"] { animation: settle 420ms ease-out; }
+  @keyframes settle { from { opacity: 0.35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
+
+.decision { background: var(--white); border-left: 4px solid var(--act); padding: 0.75rem 0.9rem; border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.decision p { margin: 0.2rem 0; }
+.gap { border-left-color: var(--signal); }
+.reveal { background: var(--ridge); color: var(--fog); padding: 0.85rem 1rem; border-radius: var(--radius-s); }
+.reveal p { margin: 0.15rem 0; }
+.reveal code, .decision code { font-family: var(--mono); font-size: 0.9em; }
+
+/* Approval */
+.approval { background: var(--white); border: 2px solid var(--act); border-radius: var(--radius-s); padding: 0.9rem 1rem; }
+.approval p { margin: 0.25rem 0; }
+.approval label { display: flex; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
+.approval .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+.approval button { border-radius: var(--radius-s); padding: 0.5rem 0.95rem; cursor: pointer; font-weight: 700; border: 1px solid var(--act); }
+.approval .approve { background: var(--act); color: var(--white); }
+.approval .other { background: var(--white); color: var(--act); }
+.approval input[type="text"], .approval select { padding: 0.45rem 0.6rem; border: 1px solid var(--mist); border-radius: var(--radius-s); background: var(--white); }
+.approval .error { color: #9b2c2c; }
+.ran { border-left-color: var(--clear); }

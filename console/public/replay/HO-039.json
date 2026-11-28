@@ -1,0 +1,324 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-039",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-039",
+   "subject": "Urgent: Account locked?",
+   "message": "Hi IT,\n\nSign-in fails on every app. I think my account is locked. I have a deadline in an hour, please help.\n\nThanks,\nLasound",
+   "employee_id": "E011"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "identity--account-locked",
+   "locked-failed-sign-ins",
+   "locked-expired-password",
+   "wifi-password-expired",
+   "vpn-account-locked"
+  ],
+  "issues": [
+   "identity--account-locked",
+   "network--wi-fi-not-connecting"
+  ],
+  "hypotheses": [
+   {
+    "cause": "locked-failed-sign-ins",
+    "issue": "Account locked",
+    "summary": "Too many failed sign-ins locked the account.",
+    "fix": "Unlock the account.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "unlock_account"
+   },
+   {
+    "cause": "locked-expired-password",
+    "issue": "Account locked",
+    "summary": "The password expired and retries with the old one locked the account.",
+    "fix": "Unlock the account, then have the employee set a new password.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "unlock_account"
+   },
+   {
+    "cause": "wifi-service-degraded",
+    "issue": "Wi-Fi not connecting",
+    "summary": "Office Wi-Fi is degraded.",
+    "fix": "Share the incident status; use a wired connection meanwhile.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-password-expired",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The password has expired, so network sign-in is rejected.",
+    "fix": "Guide the employee through a self-service password change.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-device-noncompliant",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The device is out of compliance, so network access control blocks it.",
+    "fix": "Install the pending updates to restore compliance.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "account_status"
+ },
+ {
+  "step": "check",
+  "tool": "account_status",
+  "arguments": {
+   "employee": "E011"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E011",
+   "locked": true,
+   "failed_logins": 6,
+   "lockout_threshold": 5,
+   "password_age_days": 15,
+   "password_expired": false,
+   "mfa_enrolled": true,
+   "mfa_method": "authenticator",
+   "mfa_locked": false,
+   "mailbox_used_gb": 23.5,
+   "mailbox_quota_gb": 50.0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E011"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D011",
+   "os": "Windows 11",
+   "os_build": "26100.2046",
+   "disk_free_gb": 78,
+   "disk_free_percent": 30.5,
+   "cpu_temp_c": 51,
+   "compliant": true,
+   "antivirus_definitions_age_days": 1,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "locked-failed-sign-ins",
+  "stop": "supported",
+  "reason": "The account_status check shows 6 failed logins exceeding the lockout threshold of 5, the account is locked, and the password is not expired.",
+  "requested_check": null
+ },
+ {
+  "step": "approval_needed",
+  "proposal": {
+   "tool": "unlock_account",
+   "employee_id": "E011",
+   "cause": "locked-failed-sign-ins",
+   "reason": "The account_status check shows 6 failed logins exceeding the lockout threshold of 5, the account is locked, and the password is not expired.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E011",
+      "locked": true,
+      "failed_logins": 6,
+      "lockout_threshold": 5,
+      "password_age_days": 15,
+      "password_expired": false,
+      "mfa_enrolled": true,
+      "mfa_method": "authenticator",
+      "mfa_locked": false,
+      "mailbox_used_gb": 23.5,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "service_status",
+     "result": [
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      }
+     ]
+    },
+    {
+     "tool": "device_health",
+     "result": {
+      "device_id": "D011",
+      "os": "Windows 11",
+      "os_build": "26100.2046",
+      "disk_free_gb": 78,
+      "disk_free_percent": 30.5,
+      "cpu_temp_c": 51,
+      "compliant": true,
+      "antivirus_definitions_age_days": 1,
+      "pending_updates": 0
+     }
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  }
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "locked-failed-sign-ins",
+  "stop": "supported",
+  "reason": "The account_status check shows 6 failed logins exceeding the lockout threshold of 5, the account is locked, and the password is not expired.",
+  "reply": "Your account is locked because there were 6 failed sign-in attempts, which exceeds our lockout threshold of 5. I can unlock it for you after verifying your identity. If you did not make those failed attempts yourself, please let me know so we can alert the security team.",
+  "fix": "Unlock the account.",
+  "sources": [],
+  "checks": 3,
+  "awaiting_approval": true,
+  "proposal": {
+   "tool": "unlock_account",
+   "employee_id": "E011",
+   "cause": "locked-failed-sign-ins",
+   "reason": "The account_status check shows 6 failed logins exceeding the lockout threshold of 5, the account is locked, and the password is not expired.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E011",
+      "locked": true,
+      "failed_logins": 6,
+      "lockout_threshold": 5,
+      "password_age_days": 15,
+      "password_expired": false,
+      "mfa_enrolled": true,
+      "mfa_method": "authenticator",
+      "mfa_locked": false,
+      "mailbox_used_gb": 23.5,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "service_status",
+     "result": [
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      }
+     ]
+    },
+    {
+     "tool": "device_health",
+     "result": {
+      "device_id": "D011",
+      "os": "Windows 11",
+      "os_build": "26100.2046",
+      "disk_free_gb": 78,
+      "disk_free_percent": 30.5,
+      "cpu_temp_c": 51,
+      "compliant": true,
+      "antivirus_definitions_age_days": 1,
+      "pending_updates": 0
+     }
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  },
+  "action": null,
+  "gap": null,
+  "tokens": 1401,
+  "planted": "locked-failed-sign-ins",
+  "correct": true
+ }
+]

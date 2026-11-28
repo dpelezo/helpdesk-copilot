@@ -55,6 +55,12 @@ python -m app.mock.systems vpn --http --port 8003
 make conformance                               # official MCP conformance suite, all six
 ```
 
+## Try it: the console
+
+The [console](console/) is a chat where you sign in as a fictitious employee, pick their problem, and open a ticket. An agent panel beside the chat shows what the helpdesk sees: the possible causes, every check on the company's systems, the diagnosis, and the approval a helpdesk agent gives before any account change. Without a live API it replays recorded runs, with no model calls.
+
+![The console: chat on the left, the helpdesk view on the right](docs/images/console-approval.png)
+
 ## Run locally
 
 ```bash

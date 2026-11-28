@@ -1,0 +1,146 @@
+[
+ {
+  "scenario": "HO-022",
+  "hint": "My password stopped working and now I'm locked out.",
+  "approval": true,
+  "employee": {
+   "id": "E042",
+   "name": "Doth Debith",
+   "title": "Customer Support specialist",
+   "department": "Customer Support",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-039",
+  "hint": "I can't sign in to anything this morning.",
+  "approval": true,
+  "employee": {
+   "id": "E011",
+   "name": "Lasound Breiheil",
+   "title": "Operations specialist",
+   "department": "Operations",
+   "site": "Warehouse"
+  }
+ },
+ {
+  "scenario": "HO-099",
+  "hint": "My authenticator keeps rejecting the code.",
+  "approval": true,
+  "employee": {
+   "id": "E018",
+   "name": "Giden Waeseind",
+   "title": "Sales specialist",
+   "department": "Sales",
+   "site": "Remote"
+  }
+ },
+ {
+  "scenario": "HO-046",
+  "hint": "I think I clicked a bad link, and now I can't sign in.",
+  "approval": true,
+  "employee": {
+   "id": "E003",
+   "name": "Pouzeth Woubus",
+   "title": "Operations specialist",
+   "department": "Operations",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-085",
+  "hint": "The MFA prompt isn't working for me.",
+  "approval": false,
+  "employee": {
+   "id": "E049",
+   "name": "Weizer Mobor",
+   "title": "IT lead",
+   "department": "IT",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-027",
+  "hint": "The VPN shows an error when I connect.",
+  "approval": false,
+  "employee": {
+   "id": "E046",
+   "name": "Caend Peiwom",
+   "title": "People lead",
+   "department": "People",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-002",
+  "hint": "My emails are stuck and won't send.",
+  "approval": false,
+  "employee": {
+   "id": "E047",
+   "name": "Vozouth Neigel",
+   "title": "People specialist",
+   "department": "People",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-032",
+  "hint": "My laptop has become really slow.",
+  "approval": false,
+  "employee": {
+   "id": "E015",
+   "name": "Waekoum Zuroum",
+   "title": "Sales lead",
+   "department": "Sales",
+   "site": "Remote"
+  }
+ },
+ {
+  "scenario": "HO-019",
+  "hint": "I can't install the software I need.",
+  "approval": false,
+  "employee": {
+   "id": "E034",
+   "name": "Zoun Paezes",
+   "title": "Finance lead",
+   "department": "Finance",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-014",
+  "hint": "The Wi-Fi keeps dropping out.",
+  "approval": false,
+  "employee": {
+   "id": "E030",
+   "name": "Faen Jazour",
+   "title": "Engineering specialist",
+   "department": "Engineering",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-016",
+  "hint": "My laptop is getting really hot.",
+  "approval": false,
+  "employee": {
+   "id": "E024",
+   "name": "Fozur Cojim",
+   "title": "Sales specialist",
+   "department": "Sales",
+   "site": "Head office"
+  }
+ },
+ {
+  "scenario": "HO-011",
+  "hint": "My antivirus says it's out of date.",
+  "approval": false,
+  "employee": {
+   "id": "E040",
+   "name": "Setouth Zufond",
+   "title": "Customer Support lead",
+   "department": "Customer Support",
+   "site": "Head office"
+  }
+ }
+]

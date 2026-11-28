@@ -1,0 +1,23 @@
+{
+  "name": "helpdesk-copilot-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The helpdesk-copilot demo: sign in as a fictitious employee, chat with the helpdesk, watch the agent panel.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

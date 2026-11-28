@@ -1,0 +1,143 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-032",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-032",
+   "subject": "Urgent: Laptop very slow",
+   "message": "Hi IT,\n\nEverything on my laptop is really slow today. I have a deadline in an hour, please help.\n\nThanks,\nWaekoum",
+   "employee_id": "E015"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "system--system-running-slow",
+   "hardware--laptop-overheating",
+   "slow-thermal-throttling",
+   "slow-pending-updates",
+   "overheating-fan"
+  ],
+  "issues": [
+   "system--system-running-slow",
+   "hardware--laptop-overheating"
+  ],
+  "hypotheses": [
+   {
+    "cause": "slow-low-disk",
+    "issue": "System running slow",
+    "summary": "The disk is nearly full, so the system swaps.",
+    "fix": "Free disk space.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "slow-thermal-throttling",
+    "issue": "System running slow",
+    "summary": "The CPU is throttling because it runs hot.",
+    "fix": "Clean the vents and check the fan; book hardware service.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "slow-pending-updates",
+    "issue": "System running slow",
+    "summary": "Many updates are pending and installing in the background.",
+    "fix": "Install the updates and restart.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "overheating-fan",
+    "issue": "Laptop overheating",
+    "summary": "The CPU temperature is too high: likely a blocked or failing fan.",
+    "fix": "Book hardware service for the fan.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "overheating-pending-firmware",
+    "issue": "Laptop overheating",
+    "summary": "Pending firmware and OS updates include the thermal fix.",
+    "fix": "Install the pending updates and restart.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E015"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D015",
+   "os": "Windows 11",
+   "os_build": "26100.2047",
+   "disk_free_gb": 10,
+   "disk_free_percent": 3.9,
+   "cpu_temp_c": 49,
+   "compliant": true,
+   "antivirus_definitions_age_days": 0,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "slow-low-disk",
+  "stop": "supported",
+  "reason": "device_health shows disk_free_percent at 3.9% (10 GB free), indicating the disk is nearly full and causing the system to swap.",
+  "requested_check": null
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "slow-low-disk",
+  "stop": "supported",
+  "reason": "device_health shows disk_free_percent at 3.9% (10 GB free), indicating the disk is nearly full and causing the system to swap.",
+  "reply": "Hi Waekoum, your laptop's disk is almost full at only 3.9% free space, which is causing the slowness. Please delete or move large files to free up space, and we can help you archive old data if needed. If you can free up at least 10-15% of disk space, performance should improve significantly.",
+  "fix": "Free disk space.",
+  "sources": [],
+  "checks": 1,
+  "awaiting_approval": false,
+  "proposal": null,
+  "action": null,
+  "gap": null,
+  "tokens": 1189,
+  "planted": "slow-low-disk",
+  "correct": true
+ }
+]
