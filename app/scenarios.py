@@ -5,9 +5,12 @@ mock systems hold the planted fault of the held-out ticket the scenario comes fr
 checks find real evidence. A card shows the person and a hint in their words; it never names the
 cause, which is revealed only after the diagnosis.
 
-Chosen to cover every issue, including the misdirection cases (a "VPN error" that is a locked
-account), from tickets condition C diagnosed correctly, so a first-time visitor sees the flow
-work. Each uses a different employee.
+Chosen from tickets condition C diagnosed correctly **for the right reason**: in the recorded run,
+a check showed the fault (only the mailbox scenario's fault is too subtle for the finding rules).
+HO-093, a "VPN error" that is a locked account, was right by elimination in that run (the check
+budget went to the VPN checks before ``account_status``, the planner issue #72 targets), so it is
+not a scenario until that is fixed. Each uses a different employee; together they cover every
+held-out issue, and the misdirection cases (an MFA prompt failing because SSO is down).
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ class Scenario:
 
 
 SCENARIOS: tuple[Scenario, ...] = (
-    Scenario("HO-093", "The VPN won't let me in from home.", approval=True),
+    Scenario("HO-022", "My password stopped working and now I'm locked out.", approval=True),
     Scenario("HO-039", "I can't sign in to anything this morning.", approval=True),
     Scenario("HO-099", "My authenticator keeps rejecting the code.", approval=True),
     Scenario("HO-046", "I think I clicked a bad link, and now I can't sign in.", approval=True),

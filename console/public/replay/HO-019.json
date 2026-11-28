@@ -1,0 +1,183 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-019",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-019",
+   "subject": "Can't install software",
+   "message": "Hi IT,\n\nThe installer stops partway and says it couldn't finish.\n\nThanks,\nZoun",
+   "employee_id": "E034"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "software--program-won-t-install",
+   "install-device-noncompliant",
+   "install-disk-full",
+   "install-catalog-outage",
+   "app-update-low-disk"
+  ],
+  "issues": [
+   "software--program-won-t-install",
+   "software--application-not-updating"
+  ],
+  "hypotheses": [
+   {
+    "cause": "install-catalog-outage",
+    "issue": "Program won't install",
+    "summary": "The software catalog has an outage.",
+    "fix": "Tell the employee about the outage and retry later.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "install-disk-full",
+    "issue": "Program won't install",
+    "summary": "There is not enough free disk space to install.",
+    "fix": "Free disk space, then retry the install.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "install-device-noncompliant",
+    "issue": "Program won't install",
+    "summary": "The device is out of compliance, so installs are blocked.",
+    "fix": "Install the pending updates to restore compliance.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "app-update-catalog-degraded",
+    "issue": "Application not updating",
+    "summary": "The software catalog is degraded.",
+    "fix": "Share the incident status and retry later.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "app-update-low-disk",
+    "issue": "Application not updating",
+    "summary": "There is not enough free disk space for the update.",
+    "fix": "Free disk space, then retry the update.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "app-update-waits-for-os",
+    "issue": "Application not updating",
+    "summary": "The app update waits for pending OS updates.",
+    "fix": "Install the OS updates first.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E034"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D034",
+   "os": "Windows 11",
+   "os_build": "26100.2496",
+   "disk_free_gb": 506,
+   "disk_free_percent": 49.4,
+   "cpu_temp_c": 61,
+   "compliant": false,
+   "antivirus_definitions_age_days": 0,
+   "pending_updates": 5
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "install-device-noncompliant",
+  "stop": "supported",
+  "reason": "The device_health check shows compliant is false with 5 pending updates, while the software catalog is operational and disk space is sufficient.",
+  "requested_check": null
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "install-device-noncompliant",
+  "stop": "supported",
+  "reason": "The device_health check shows compliant is false with 5 pending updates, while the software catalog is operational and disk space is sufficient.",
+  "reply": "Hi Zoun, your device is currently out of compliance because there are 5 pending OS updates, which blocks software installations. Please install those pending updates, restart your device, and then retry the installation. If the issue continues after that, let us know and we'll investigate further.",
+  "fix": "Install the pending updates to restore compliance.",
+  "sources": [],
+  "checks": 2,
+  "awaiting_approval": false,
+  "proposal": null,
+  "action": null,
+  "gap": null,
+  "tokens": 1249,
+  "planted": "install-device-noncompliant",
+  "correct": true
+ }
+]

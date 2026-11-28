@@ -1,0 +1,44 @@
+# Helpdesk console
+
+A chat front end for the copilot. A visitor signs in as a fictitious employee of Kestrel Ridge Logistics, picks the problem that employee has, and chats with the helpdesk. Beside the chat, an agent panel shows what the helpdesk sees: the route, the cited runbooks, the possible causes (kept or struck out), every check on the company's systems with its result, the diagnosis, any knowledge gap, and the approval for an account change.
+
+![The approval step, with the check that found the fault open](../docs/images/console-approval.png)
+
+## Two modes
+
+- **Live** streams the real copilot through the assist API (`/api/v1/assist`, server-sent events). Account changes stop for a helpdesk agent's approval: the agent confirms identity, then approves, runs a different action, or rejects with a reason.
+- **Replay** plays a recorded condition C run with no model calls. It is the fallback when the API is not configured, the daily budget is spent, or the API is down. Approving in replay plays the recorded change and sends nothing.
+
+The 12 scenarios are held-out tickets condition C diagnosed correctly, where a check showed the fault (see `app/scenarios.py`). The replay files in `public/replay/` are generated, never hand-edited:
+
+```bash
+python -m app.replay   # from the repo root; tests/test_replay.py fails if they are stale
+```
+
+## Run locally
+
+```bash
+cd console
+npm ci
+npm run dev            # http://localhost:3000, replay only
+```
+
+For live mode, set these in `console/.env.local` (git-ignored) and start the API (`docker compose up`):
+
+| Variable | Purpose |
+|---|---|
+| `COPILOT_API_URL` | The API's base URL, such as `http://localhost:8000` |
+| `COPILOT_API_KEY` | One of the API's `API_KEYS` |
+
+Both are read only by the server-side route handlers in `app/api/`, which proxy to the API, so the key never reaches the browser.
+
+## Design
+
+- One typeface, Atkinson Hyperlegible, self-hosted from `app/fonts/` (SIL Open Font License, `app/fonts/OFL.txt`), so the build needs no network.
+- The palette follows a ridge-and-fog theme: ridge `#1F3A4D`, fog `#EEF2F1`, signal amber `#C77D00` for a check that found a problem, green `#2F7D5B` for done, teal `#0E6E7E` for actions.
+- Healthy checks stay collapsed; a check that found a problem opens with the fields that show it highlighted (`lib/findings.ts` ports the rules in `app/diagnosis/gaps.py`).
+- On narrow screens, the chat and the helpdesk view are tabs.
+
+## Checks
+
+`npm run typecheck` and `npm run build` run in CI (the `console` job in `.github/workflows/ci.yml`).

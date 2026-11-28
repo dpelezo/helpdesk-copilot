@@ -1,0 +1,210 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-022",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-022",
+   "subject": "Locked out",
+   "message": "Hi IT,\n\nI'm locked out of my account and can't sign in.\n\nThanks,\nDoth",
+   "employee_id": "E042"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "identity--account-locked",
+   "locked-failed-sign-ins",
+   "locked-expired-password",
+   "phishing-account-locked",
+   "mfa-sso-outage"
+  ],
+  "issues": [
+   "identity--account-locked",
+   "security--phishing-email-detected"
+  ],
+  "hypotheses": [
+   {
+    "cause": "locked-failed-sign-ins",
+    "issue": "Account locked",
+    "summary": "Too many failed sign-ins locked the account.",
+    "fix": "Unlock the account.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "unlock_account"
+   },
+   {
+    "cause": "locked-expired-password",
+    "issue": "Account locked",
+    "summary": "The password expired and retries with the old one locked the account.",
+    "fix": "Unlock the account, then have the employee set a new password.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "unlock_account"
+   },
+   {
+    "cause": "phishing-suspicious-sign-ins",
+    "issue": "Phishing email detected",
+    "summary": "Someone is trying the employee's password after a phishing email.",
+    "fix": "Report to security and have the employee change their password now.",
+    "checks": [
+     "account_status",
+     "recent_tickets"
+    ],
+    "action": null
+   },
+   {
+    "cause": "phishing-account-locked",
+    "issue": "Phishing email detected",
+    "summary": "Repeated sign-in attempts after a phishing email locked the account.",
+    "fix": "Report to security, then unlock the account after a password change.",
+    "checks": [
+     "account_status",
+     "recent_tickets"
+    ],
+    "action": "unlock_account"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "account_status"
+ },
+ {
+  "step": "check",
+  "tool": "account_status",
+  "arguments": {
+   "employee": "E042"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E042",
+   "locked": true,
+   "failed_logins": 5,
+   "lockout_threshold": 5,
+   "password_age_days": 96,
+   "password_expired": true,
+   "mfa_enrolled": true,
+   "mfa_method": "sms",
+   "mfa_locked": false,
+   "mailbox_used_gb": 17.3,
+   "mailbox_quota_gb": 50.0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "recent_tickets"
+ },
+ {
+  "step": "check",
+  "tool": "recent_tickets",
+  "arguments": {
+   "employee": "E042"
+  },
+  "ok": true,
+  "result": []
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "locked-expired-password",
+  "stop": "supported",
+  "reason": "The account_status check shows the account is locked after 5 failed logins and the password is expired, indicating retries with the old password caused the lockout.",
+  "requested_check": null
+ },
+ {
+  "step": "approval_needed",
+  "proposal": {
+   "tool": "unlock_account",
+   "employee_id": "E042",
+   "cause": "locked-expired-password",
+   "reason": "The account_status check shows the account is locked after 5 failed logins and the password is expired, indicating retries with the old password caused the lockout.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E042",
+      "locked": true,
+      "failed_logins": 5,
+      "lockout_threshold": 5,
+      "password_age_days": 96,
+      "password_expired": true,
+      "mfa_enrolled": true,
+      "mfa_method": "sms",
+      "mfa_locked": false,
+      "mailbox_used_gb": 17.3,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "recent_tickets",
+     "result": []
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  }
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "locked-expired-password",
+  "stop": "supported",
+  "reason": "The account_status check shows the account is locked after 5 failed logins and the password is expired, indicating retries with the old password caused the lockout.",
+  "reply": "Hi Doth, your account is locked because your password expired and your repeated sign-in attempts with the old password triggered the lockout. I can unlock your account, but you'll need to set a new password immediately afterward. Please verify your identity so I can proceed with the unlock.",
+  "fix": "Unlock the account, then have the employee set a new password.",
+  "sources": [],
+  "checks": 2,
+  "awaiting_approval": true,
+  "proposal": {
+   "tool": "unlock_account",
+   "employee_id": "E042",
+   "cause": "locked-expired-password",
+   "reason": "The account_status check shows the account is locked after 5 failed logins and the password is expired, indicating retries with the old password caused the lockout.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E042",
+      "locked": true,
+      "failed_logins": 5,
+      "lockout_threshold": 5,
+      "password_age_days": 96,
+      "password_expired": true,
+      "mfa_enrolled": true,
+      "mfa_method": "sms",
+      "mfa_locked": false,
+      "mailbox_used_gb": 17.3,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "recent_tickets",
+     "result": []
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  },
+  "action": null,
+  "gap": null,
+  "tokens": 1561,
+  "planted": "locked-expired-password",
+  "correct": true
+ }
+]

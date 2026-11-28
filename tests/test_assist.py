@@ -211,6 +211,18 @@ def test_the_sign_in_cards_show_people_and_hints_never_causes():
     assert sum(c["approval"] for c in cards) == 4
 
 
+def test_every_scenario_shows_its_fault_in_the_recorded_run():
+    """The demo opens on cases that are right for the right reason: a check lit up the fault."""
+    from app.diagnosis.gaps import findings
+    from app.scenarios import SCENARIOS
+
+    runs = {r["ticket"]: r for r in json.load(open("evals/results/checks-heldout.json"))["runs"]}
+    subtle = {"HO-002"}  # a mailbox near its quota: one of the states the finding rules knowingly miss
+    for s in SCENARIOS:
+        assert runs[s.ticket]["revealing_check_ran"], s.ticket
+        assert bool(findings(runs[s.ticket]["checks"])) == (s.ticket not in subtle), s.ticket
+
+
 def test_every_scenario_was_diagnosed_correctly_by_condition_c_and_covers_every_issue():
     from app.mock.faults import ISSUES
     from app.scenarios import SCENARIOS

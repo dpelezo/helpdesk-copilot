@@ -1,0 +1,208 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-002",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-002",
+   "subject": "Urgent: Outlook not sending",
+   "message": "Hi IT,\n\nEvery email I send comes back or just stays there. I have a deadline in an hour, please help.\n\nThanks,\nVozouth",
+   "employee_id": "E047"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "microsoft-office--outlook-not-sending-emails",
+   "email-service-outage",
+   "outlook-password-expired",
+   "mailbox-full",
+   "install-catalog-outage"
+  ],
+  "issues": [
+   "microsoft-office--outlook-not-sending-emails",
+   "software--program-won-t-install"
+  ],
+  "hypotheses": [
+   {
+    "cause": "mailbox-full",
+    "issue": "Outlook not sending emails",
+    "summary": "The mailbox is over its quota.",
+    "fix": "Archive or delete old mail to get under the quota.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "email-service-outage",
+    "issue": "Outlook not sending emails",
+    "summary": "The email service has an outage.",
+    "fix": "Tell the employee about the outage and link the status page.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "outlook-password-expired",
+    "issue": "Outlook not sending emails",
+    "summary": "The password has expired, so the mail client cannot authenticate.",
+    "fix": "Guide the employee through a self-service password change.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "install-catalog-outage",
+    "issue": "Program won't install",
+    "summary": "The software catalog has an outage.",
+    "fix": "Tell the employee about the outage and retry later.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "install-disk-full",
+    "issue": "Program won't install",
+    "summary": "There is not enough free disk space to install.",
+    "fix": "Free disk space, then retry the install.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "install-device-noncompliant",
+    "issue": "Program won't install",
+    "summary": "The device is out of compliance, so installs are blocked.",
+    "fix": "Install the pending updates to restore compliance.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "account_status"
+ },
+ {
+  "step": "check",
+  "tool": "account_status",
+  "arguments": {
+   "employee": "E047"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E047",
+   "locked": false,
+   "failed_logins": 0,
+   "lockout_threshold": 5,
+   "password_age_days": 11,
+   "password_expired": false,
+   "mfa_enrolled": true,
+   "mfa_method": "sms",
+   "mfa_locked": false,
+   "mailbox_used_gb": 50.0,
+   "mailbox_quota_gb": 50.0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E047"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D047",
+   "os": "macOS 15",
+   "os_build": "15.3",
+   "disk_free_gb": 560,
+   "disk_free_percent": 54.7,
+   "cpu_temp_c": 56,
+   "compliant": true,
+   "antivirus_definitions_age_days": 0,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "mailbox-full",
+  "stop": "supported",
+  "reason": "The account_status check shows the mailbox is at 50.0 GB used out of a 50.0 GB quota, meaning it is completely full.",
+  "requested_check": null
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "mailbox-full",
+  "stop": "supported",
+  "reason": "The account_status check shows the mailbox is at 50.0 GB used out of a 50.0 GB quota, meaning it is completely full.",
+  "reply": "Hi Vozouth, your mailbox has reached its 50 GB quota, which is preventing Outlook from sending emails. Please archive or delete old mail\u2014starting with messages that have large attachments\u2014to get back under the limit. Once you free up space, your emails should send normally.",
+  "fix": "Archive or delete old mail to get under the quota.",
+  "sources": [],
+  "checks": 3,
+  "awaiting_approval": false,
+  "proposal": null,
+  "action": null,
+  "gap": null,
+  "tokens": 1164,
+  "planted": "mailbox-full",
+  "correct": true
+ }
+]

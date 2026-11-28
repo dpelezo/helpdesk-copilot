@@ -1,0 +1,334 @@
+[
+ {
+  "step": "start",
+  "thread": "replay-HO-099",
+  "trace_id": null,
+  "replay": true,
+  "ticket": {
+   "id": "HO-099",
+   "subject": "Can't do the second step",
+   "message": "Hi IT,\n\nThe sign-in asks for my code and then won't let me in. I already restarted and tried again, same result. It started this morning.\n\nThanks,\nGiden",
+   "employee_id": "E018"
+  },
+  "recorded": {
+   "run": "2026-11-28",
+   "model": "zai-org/GLM-5.2"
+  }
+ },
+ {
+  "step": "route",
+  "route": "troubleshoot",
+  "path": "troubleshoot",
+  "confidence": "high",
+  "reason": "Recorded condition C runs route every ticket to troubleshooting."
+ },
+ {
+  "step": "retrieve",
+  "entry": [
+   "wifi-password-expired",
+   "mfa-sso-outage",
+   "phishing-account-locked",
+   "locked-expired-password",
+   "locked-failed-sign-ins"
+  ],
+  "issues": [
+   "network--wi-fi-not-connecting",
+   "identity--mfa-lockout"
+  ],
+  "hypotheses": [
+   {
+    "cause": "wifi-service-degraded",
+    "issue": "Wi-Fi not connecting",
+    "summary": "Office Wi-Fi is degraded.",
+    "fix": "Share the incident status; use a wired connection meanwhile.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-password-expired",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The password has expired, so network sign-in is rejected.",
+    "fix": "Guide the employee through a self-service password change.",
+    "checks": [
+     "account_status"
+    ],
+    "action": null
+   },
+   {
+    "cause": "wifi-device-noncompliant",
+    "issue": "Wi-Fi not connecting",
+    "summary": "The device is out of compliance, so network access control blocks it.",
+    "fix": "Install the pending updates to restore compliance.",
+    "checks": [
+     "device_health"
+    ],
+    "action": null
+   },
+   {
+    "cause": "mfa-locked",
+    "issue": "MFA lockout",
+    "summary": "MFA is locked after too many failed codes.",
+    "fix": "Reset MFA.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "reset_mfa"
+   },
+   {
+    "cause": "mfa-not-enrolled",
+    "issue": "MFA lockout",
+    "summary": "MFA enrolment was lost (for example a new phone).",
+    "fix": "Reset MFA so they can enrol again.",
+    "checks": [
+     "account_status"
+    ],
+    "action": "reset_mfa"
+   },
+   {
+    "cause": "mfa-sso-outage",
+    "issue": "MFA lockout",
+    "summary": "The single sign-on service has an outage.",
+    "fix": "Tell the employee about the outage; do not reset MFA.",
+    "checks": [
+     "service_status"
+    ],
+    "action": null
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "account_status"
+ },
+ {
+  "step": "check",
+  "tool": "account_status",
+  "arguments": {
+   "employee": "E018"
+  },
+  "ok": true,
+  "result": {
+   "employee_id": "E018",
+   "locked": false,
+   "failed_logins": 0,
+   "lockout_threshold": 5,
+   "password_age_days": 31,
+   "password_expired": false,
+   "mfa_enrolled": true,
+   "mfa_method": "authenticator",
+   "mfa_locked": true,
+   "mailbox_used_gb": 24.7,
+   "mailbox_quota_gb": 50.0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": "service_status"
+ },
+ {
+  "step": "check",
+  "tool": "service_status",
+  "arguments": {},
+  "ok": true,
+  "result": [
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   },
+   {
+    "status": "operational"
+   }
+  ]
+ },
+ {
+  "step": "plan",
+  "next_check": "device_health"
+ },
+ {
+  "step": "check",
+  "tool": "device_health",
+  "arguments": {
+   "employee": "E018"
+  },
+  "ok": true,
+  "result": {
+   "device_id": "D018",
+   "os": "Windows 11",
+   "os_build": "26100.2314",
+   "disk_free_gb": 350,
+   "disk_free_percent": 34.2,
+   "cpu_temp_c": 43,
+   "compliant": true,
+   "antivirus_definitions_age_days": 0,
+   "pending_updates": 0
+  }
+ },
+ {
+  "step": "plan",
+  "next_check": null
+ },
+ {
+  "step": "decide",
+  "cause": "mfa-locked",
+  "stop": "supported",
+  "reason": "The account_status check shows mfa_locked is true while mfa_enrolled is true and SSO is operational, indicating MFA is locked after too many failed codes.",
+  "requested_check": null
+ },
+ {
+  "step": "approval_needed",
+  "proposal": {
+   "tool": "reset_mfa",
+   "employee_id": "E018",
+   "cause": "mfa-locked",
+   "reason": "The account_status check shows mfa_locked is true while mfa_enrolled is true and SSO is operational, indicating MFA is locked after too many failed codes.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E018",
+      "locked": false,
+      "failed_logins": 0,
+      "lockout_threshold": 5,
+      "password_age_days": 31,
+      "password_expired": false,
+      "mfa_enrolled": true,
+      "mfa_method": "authenticator",
+      "mfa_locked": true,
+      "mailbox_used_gb": 24.7,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "service_status",
+     "result": [
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      }
+     ]
+    },
+    {
+     "tool": "device_health",
+     "result": {
+      "device_id": "D018",
+      "os": "Windows 11",
+      "os_build": "26100.2314",
+      "disk_free_gb": 350,
+      "disk_free_percent": 34.2,
+      "cpu_temp_c": 43,
+      "compliant": true,
+      "antivirus_definitions_age_days": 0,
+      "pending_updates": 0
+     }
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  }
+ },
+ {
+  "step": "done",
+  "kind": "diagnosis",
+  "cause": "mfa-locked",
+  "stop": "supported",
+  "reason": "The account_status check shows mfa_locked is true while mfa_enrolled is true and SSO is operational, indicating MFA is locked after too many failed codes.",
+  "reply": "Hi Giden, it looks like your MFA is locked after too many failed code attempts, which is why you can't get past the second step. I'll need to verify your identity and then reset your MFA so you can sign in again. Please confirm your employee ID or another identity verification detail so I can proceed with the reset.",
+  "fix": "Reset MFA.",
+  "sources": [],
+  "checks": 3,
+  "awaiting_approval": true,
+  "proposal": {
+   "tool": "reset_mfa",
+   "employee_id": "E018",
+   "cause": "mfa-locked",
+   "reason": "The account_status check shows mfa_locked is true while mfa_enrolled is true and SSO is operational, indicating MFA is locked after too many failed codes.",
+   "evidence": [
+    {
+     "tool": "account_status",
+     "result": {
+      "employee_id": "E018",
+      "locked": false,
+      "failed_logins": 0,
+      "lockout_threshold": 5,
+      "password_age_days": 31,
+      "password_expired": false,
+      "mfa_enrolled": true,
+      "mfa_method": "authenticator",
+      "mfa_locked": true,
+      "mailbox_used_gb": 24.7,
+      "mailbox_quota_gb": 50.0
+     }
+    },
+    {
+     "tool": "service_status",
+     "result": [
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      },
+      {
+       "status": "operational"
+      }
+     ]
+    },
+    {
+     "tool": "device_health",
+     "result": {
+      "device_id": "D018",
+      "os": "Windows 11",
+      "os_build": "26100.2314",
+      "disk_free_gb": 350,
+      "disk_free_percent": 34.2,
+      "cpu_temp_c": 43,
+      "compliant": true,
+      "antivirus_definitions_age_days": 0,
+      "pending_updates": 0
+     }
+    }
+   ],
+   "identity_check": "Verify the employee's identity before approving (handbook pw-4)."
+  },
+  "action": null,
+  "gap": null,
+  "tokens": 1504,
+  "planted": "mfa-locked",
+  "correct": true
+ }
+]
