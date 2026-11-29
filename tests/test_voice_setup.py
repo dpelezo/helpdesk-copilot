@@ -90,14 +90,14 @@ def test_a_second_run_updates_and_keeps_the_secret(monkeypatch, capsys):
     name = vs.render(URL)["name"]
     api = Telnyx(assistants=[{"id": "assistant-1", "name": name}], secrets=[{"id": "s1", "identifier": vs.SECRET_ID}])
     code, out = run(monkeypatch, capsys, api)
-    assert code == 0 and "Assistant updated: assistant-1" in out and "API key in Telnyx: kept." in out
+    assert code == 0 and "Assistant updated: assistant-1" in out and "API key in Telnyx: kept" in out
     assert not any(m == "POST" and p == "/v2/integration_secrets" for m, p, _, _ in api.calls)
 
 
 def test_rotate_replaces_the_secret(monkeypatch, capsys):
     api = Telnyx(secrets=[{"id": "s1", "identifier": vs.SECRET_ID}])
     code, out = run(monkeypatch, capsys, api, "--rotate-secret")
-    assert code == 0 and "rotated" in out
+    assert code == 0 and "API key in Telnyx: stored." in out
     assert ("DELETE", "/v2/integration_secrets/s1", None, "Bearer telnyx-test-not-a-real-key") in api.calls
 
 

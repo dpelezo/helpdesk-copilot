@@ -107,7 +107,11 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     except httpx.HTTPError as error:  # a transport error can quote the request: show its type only
         print(f"voice setup: could not reach Telnyx ({type(error).__name__})", file=sys.stderr)
         return 1
-    print(f"API key in Telnyx: {stored}.")
+    # Fixed sentences, chosen by a test: nothing derived from the key reaches the output.
+    if stored == "kept":
+        print("API key in Telnyx: kept (pass --rotate-secret to replace it).")
+    else:
+        print("API key in Telnyx: stored.")
     print(f"Assistant {done}: {assistant_id}")
     print(f"Set NEXT_PUBLIC_TELNYX_ASSISTANT_ID={assistant_id} on Vercel, then redeploy the console.")
     return 0
