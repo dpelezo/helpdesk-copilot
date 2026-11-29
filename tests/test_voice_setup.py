@@ -125,3 +125,11 @@ def test_a_telnyx_error_shows_status_and_title_only(monkeypatch, capsys):
 def test_dry_run_prints_the_assistant_and_calls_nothing(capsys):
     assert vs.main(["--api-url", URL, "--dry-run"]) == 0
     assert json.loads(capsys.readouterr().out)["name"].startswith("Kestrel Ridge helpdesk")
+
+
+def test_a_transport_error_shows_its_type_only(monkeypatch, capsys):
+    def down(request):
+        raise httpx.ConnectError(f"cannot reach {request.url} with {request.headers.get('authorization')}")
+    code, out = run(monkeypatch, capsys, down)
+    assert code == 1 and "could not reach Telnyx (ConnectError)" in out
+    assert "telnyx-test-not-a-real-key" not in out and KEY not in out

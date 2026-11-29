@@ -101,8 +101,11 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
                           transport=transport) as client:
             secret = ensure_secret(client, api_key, args.rotate_secret)
             assistant_id, done = upsert(client, assistant)
-    except (SetupError, httpx.HTTPError) as error:
+    except SetupError as error:  # our own messages: statuses and titles, never a key
         print(f"voice setup: {error}", file=sys.stderr)
+        return 1
+    except httpx.HTTPError as error:  # a transport error can quote the request: show its type only
+        print(f"voice setup: could not reach Telnyx ({type(error).__name__})", file=sys.stderr)
         return 1
     print(f"Secret {SECRET_ID}: {secret}.")
     print(f"Assistant {done}: {assistant_id}")
