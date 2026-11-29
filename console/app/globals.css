@@ -191,3 +191,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .approval input[type="text"], .approval select { padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--raised); }
 .approval .error { color: var(--coral); }
 .ran { border-left-color: var(--citrus); }
+
+/* Follow-ups (#87) */
+.turns { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.turn { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 0.55rem 0.8rem; }
+.turn .kind { font-weight: 700; color: var(--violet); }
+.turn[data-handoff] { border-color: var(--coral); }
+.turn[data-handoff] .kind { color: var(--coral); }

@@ -79,7 +79,7 @@ export default function Home() {
     setMessages([{ who: "system", text: `Signed in as ${c.employee.name}, ${c.employee.title}. Tell the helpdesk what's wrong, in your own words.` }]);
   }
 
-  async function play(steps: AsyncGenerator<Step>) {
+  async function play(steps: AsyncGenerator<Step>, resumed = false) {
     for await (const s of steps) {
       setView((v) => fold(v, s));
       if (s.step === "start") setThread(s.thread);
@@ -92,12 +92,20 @@ export default function Home() {
       if (s.step === "approval" && s.action === "reject") {
         say({ who: "desk", text: "A helpdesk agent will contact you about this one; we couldn't make the change from here." });
       }
-      if (s.step === "done" && s.kind === "diagnosis" && !thread) {
+      if (s.step === "done" && s.kind === "diagnosis" && !resumed) {  // a resumed approval already said it
         if (s.reply && !s.action) say({ who: "desk", text: s.reply });
         if (s.awaiting_approval && s.proposal) {
           say({ who: "system", text: `A helpdesk agent needs to approve: ${toolName(s.proposal.tool).toLowerCase()}. They'll verify it's really you first.` });
           setTab("panel");
         }
+      }
+      if (s.step === "turn" && s.kind === "new_issue") {
+        say({ who: "system", text: "That's a different problem, so the helpdesk opened a new ticket for it." });
+        setView(emptyView());
+      }
+      if (s.step === "reply") {
+        say({ who: "desk", text: s.reply, citations: s.citations });
+        if (s.handoff) say({ who: "system", text: "Passed to a helpdesk agent. Your question was logged so the guidance can cover it next time." });
       }
       if (s.step === "error") say({ who: "system", text: `${s.error} Try again, or replay a recorded run.` });
     }
@@ -105,6 +113,8 @@ export default function Home() {
 
   async function send() {
     if (!card || busy) return;
+    // In live mode, once a ticket is open, every further message is a follow-up in that thread (#87).
+    if (mode === "live" && thread) return followUp();
     setBusy(true);
     setView(emptyView());
     setThread(null);
@@ -138,6 +148,30 @@ export default function Home() {
     }
   }
 
+  async function followUp() {
+    const message = text.trim();
+    if (!message || !thread) return;
+    setBusy(true);
+    say({ who: "me", text: message });
+    setText("");
+    try {
+      const r = await fetch(`/api/message/${encodeURIComponent(thread)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: message }),
+      });
+      if (!r.ok) {
+        const detail = (await r.json().catch(() => ({}))).detail ?? `The copilot answered ${r.status}.`;
+        say({ who: "system", text: `${detail}` });
+        if (r.status === 429 || r.status === 503) setMode("replay");
+        return;
+      }
+      await play(readSteps(r));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function decide(d: Decision) {
     setApprovalError(undefined);
     setBusy(true);
@@ -158,7 +192,7 @@ export default function Home() {
         setApprovalError((await r.json().catch(() => ({}))).detail ?? `The copilot answered ${r.status}.`);
         return;
       }
-      await play(readSteps(r));
+      await play(readSteps(r), true);
     } finally {
       setBusy(false);
     }
@@ -235,8 +269,9 @@ export default function Home() {
               <div key={i} className={`msg ${m.who}`}>
                 {m.who === "desk" && <span className="from">Helpdesk</span>}
                 {m.text}
-                {m.citations && m.citations.length > 0 && (
-                  <span> {m.citations.map((c) => <span key={c} className="cite">[{c}] </span>)}</span>
+                {m.citations && m.citations.some((c) => !m.text.includes(`[${c}]`)) && (
+                  // only sources the reply doesn't already cite in its text
+                  <span> {m.citations.filter((c) => !m.text.includes(`[${c}]`)).map((c) => <span key={c} className="cite">[{c}] </span>)}</span>
                 )}
               </div>
             ))}
@@ -249,7 +284,7 @@ export default function Home() {
             ) : (
               <>
                 <label htmlFor="message" className="visually-hidden">Your message</label>
-                <textarea id="message" rows={2} value={text} placeholder={card.hint} disabled={busy}
+                <textarea id="message" rows={2} value={text} placeholder={thread ? "Reply, or ask about the fix" : card.hint} disabled={busy}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
                 <button type="submit" disabled={busy || !text.trim()}>Send</button>

@@ -2,9 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fields } from "@/lib/findings";
-import type { Hypothesis, Proposal, Step } from "@/lib/types";
+import type { Hypothesis, Proposal, Step, TurnKind } from "@/lib/types";
 
 type Check = { tool: string; result?: unknown; ok?: boolean };
+type Turn = { kind: TurnKind; reply?: Extract<Step, { step: "reply" }> };
+
+const TURN_NAMES: Record<TurnKind, string> = {
+  chat: "Chat",
+  issue_followup: "About the issue",
+  policy: "Policy question",
+  new_issue: "A new problem",
+};
 
 export type View = {
   route?: Extract<Step, { step: "route" }>;
@@ -17,9 +25,10 @@ export type View = {
   act?: Extract<Step, { step: "act" }>;
   done?: Extract<Step, { step: "done" }>;
   answer?: Extract<Step, { step: "answer" }>;
+  turns: Turn[]; // follow-ups in this thread (#87)
 };
 
-export const emptyView = (): View => ({ hypotheses: [], checks: [] });
+export const emptyView = (): View => ({ hypotheses: [], checks: [], turns: [] });
 
 /** Fold one streamed step into what the helpdesk panel shows. */
 export function fold(view: View, s: Step): View {
@@ -40,7 +49,16 @@ export function fold(view: View, s: Step): View {
     case "approval_needed": return { ...view, proposal: s.proposal };
     case "approval": return { ...view, approval: s };
     case "act": return { ...view, act: s };
-    case "done": return { ...view, done: s, proposal: s.awaiting_approval ? (s.proposal ?? view.proposal) : view.proposal };
+    case "turn": return { ...view, turns: [...view.turns, { kind: s.kind }] };
+    case "reply": {
+      const turns = [...view.turns];
+      const last = turns.length - 1;
+      if (last >= 0) turns[last] = { ...turns[last], reply: s };
+      return { ...view, turns };
+    }
+    case "done":
+      if (s.kind === "followup") return view; // the diagnosis's own result stays on the panel
+      return { ...view, done: s, proposal: s.awaiting_approval ? (s.proposal ?? view.proposal) : view.proposal };
     default: return view;
   }
 }
@@ -67,7 +85,7 @@ export function Panel({ view, busy, onDecide, approvalError, replay }: {
   const chosen = view.decision?.cause;
   const nothingYet = !view.route && view.checks.length === 0;
   const latest = useRef<HTMLDivElement>(null);
-  const steps = view.checks.length + (view.decision ? 1 : 0) + (view.proposal ? 1 : 0) + (view.approval ? 1 : 0) + (view.done ? 1 : 0);
+  const steps = view.checks.length + view.turns.length + (view.turns.at(-1)?.reply ? 1 : 0) + (view.decision ? 1 : 0) + (view.proposal ? 1 : 0) + (view.approval ? 1 : 0) + (view.done ? 1 : 0);
   useEffect(() => {
     // Keep the newest step in view; braces so the effect returns nothing.
     latest.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -191,6 +209,32 @@ export function Panel({ view, busy, onDecide, approvalError, replay }: {
               <code>{view.done.planted}</code>; the copilot said <code>{view.done.cause}</code>.
             </p>
           </div>
+        </section>
+      )}
+
+      {view.turns.length > 0 && (
+        <section aria-live="polite">
+          <h3>Follow-ups</h3>
+          <ol className="turns">
+            {view.turns.map((t, i) => (
+              <li key={i} className="turn" data-handoff={t.reply?.handoff || undefined}>
+                <span className="kind">{TURN_NAMES[t.kind] ?? t.kind}</span>
+                {!t.reply && t.kind !== "new_issue" && <span className="empty"> answering…</span>}
+                {t.kind === "new_issue" && <span className="empty"> opened a new ticket below.</span>}
+                {t.reply && (
+                  <span className="detail">
+                    {t.reply.handoff
+                      ? " No published knowledge answers it: handed to a helpdesk agent, gap flagged for the knowledge review."
+                      : t.reply.citations.length
+                        ? <> Answered only from {t.reply.citations.map((c) => <span key={c} className="cite">[{c}] </span>)}</>
+                        : " Talked, gave no fix."}
+                    {t.reply.dropped > 0 && ` Removed ${t.reply.dropped} sentence${t.reply.dropped > 1 ? "s" : ""} with no allowed source.`}
+                    {t.reply.guarded && " The drafted reply read like a fix, so it was replaced."}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
         </section>
       )}
     </aside>
