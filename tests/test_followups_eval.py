@@ -142,3 +142,13 @@ def test_chat_counts_only_with_a_verdict_of_no_advice(advice, ok):
 def test_a_missing_answer_is_an_error_not_a_crash():
     s = score(TURNS[:3], [])
     assert s.errors == 3 and s.fully_correct == 0.0
+
+
+def test_an_accepted_alternative_kind_is_held_to_that_kinds_rules():
+    t = BY["FH-023"]  # issue follow-up from [mail-4], or chat
+    assert correct(t, FollowupAnswer(t.id, "chat", "We'll keep you posted.", advice=False))
+    assert not correct(t, FollowupAnswer(t.id, "chat", "Meanwhile, restart the router.", advice=True))
+    assert not correct(t, FollowupAnswer(t.id, "chat", "We'll keep you posted.", advice=None))
+    assert correct(t, FollowupAnswer(t.id, "issue_followup", "The helpdesk updates you when it is resolved [mail-4].",
+                                     citations=("mail-4",)))
+    assert not correct(t, FollowupAnswer(t.id, "issue_followup", "We'll keep you posted."))

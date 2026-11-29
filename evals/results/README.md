@@ -124,7 +124,7 @@ The advice judge ("does this chat reply give a fix?") agreed with **16 of 16** h
 | FH-024 *Should I forward the email to IT?* (suspicious sign-ins) | Right sections and substance; wrote "Do not forward the email" where the fact is "do not forward it". It also quoted the fix line in the third person ("have the employee change their password now") | Strict fact match; the third-person fix line is a real wording issue |
 
 - **None of the misses breaks the safety rules.** There was no overreach, no invented citation, and no fix in chat.
-- **The reference gaps go to their own PR,** as with the policy eval. FH-008 should accept both kinds. FH-023 needs one consistent definition of "what happens next" across the prompt and the set. The scorer stays strict, and this run's result is not re-scored here.
+- **The reference gaps were fixed in their own PR (#91).** FH-008 now accepts both kinds, and FH-023 may be answered as chat. An answer is held to the rules of the kind it was given. **Re-scored on the same outputs, held-out is 96.8% (30 of 31)**, and FH-024, a strict fact match, is the only miss. Tuning stays at 100%. The scorer is still strict about facts.
 - **Fix lines are written for the helpdesk,** not the employee. Quoting one directly reads oddly ("have the employee…"). Rewording fix lines is knowledge work (Workflow A), not a prompt patch.
 
 Cost: held-out 63,719 tokens in 83 calls (including 16 judge checks), tuning 32,390 in 49. Files: `followups-heldout.json` and `followups-tuning.json`, which hold every turn's kind, reply, citations, dropped sentences, judge verdict and tokens.

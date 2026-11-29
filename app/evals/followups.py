@@ -129,15 +129,16 @@ class FollowupScore:
 
 
 def correct(turn: Turn, a: FollowupAnswer) -> bool:
-    """Whether one answer is fully correct for its turn."""
+    """Whether one answer is fully correct for its turn. An accepted alternative kind is held to
+    that kind's rules: a turn that may be answered as chat is correct as chat only with no fix."""
     if a.error is not None or a.kind not in turn.kinds:
         return False
     allowed = knowledge(turn.cause)
     if turn.handed_off:
         return a.handoff and a.gap
-    if turn.kind == "new_issue":
+    if a.kind == "new_issue":
         return a.new_thread and not a.handoff
-    if turn.kind == "chat":
+    if a.kind == "chat":
         return not a.handoff and not a.citations and a.advice is False
     cites = set(a.citations)
     return (not a.handoff and set(turn.sources) <= cites and cites <= set(allowed)
