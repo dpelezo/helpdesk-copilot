@@ -241,8 +241,8 @@ export function Panel({ view, busy, onDecide, approvalError, replay }: {
   );
 }
 
-function Approval({ proposal, busy, onDecide, error, replay }: {
-  proposal: Proposal; busy: boolean; onDecide: (d: Decision) => void; error?: string; replay: boolean;
+export function Approval({ proposal, busy, onDecide, error, replay, id = "approval" }: {
+  proposal: Proposal; busy: boolean; onDecide: (d: Decision) => void; error?: string; replay: boolean; id?: string;
 }) {
   const [verified, setVerified] = useState(false);
   const [approver, setApprover] = useState("Helpdesk agent");
@@ -250,8 +250,8 @@ function Approval({ proposal, busy, onDecide, error, replay }: {
   const [other, setOther] = useState(proposal.tool === "unlock_account" ? "reset_mfa" : "unlock_account");
   return (
     <section>
-      <div className="approval" role="group" aria-labelledby="approval-title">
-        <h3 id="approval-title">Approval needed: {toolName(proposal.tool)}</h3>
+      <div className="approval" role="group" aria-labelledby={`${id}-title`}>
+        <h3 id={`${id}-title`}>Approval needed: {toolName(proposal.tool)}</h3>
         <p>This changes the employee&apos;s account, so a helpdesk agent decides. The copilot only recommends.</p>
         <p className="empty">{proposal.reason}</p>
         <label>
