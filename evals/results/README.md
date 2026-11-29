@@ -102,6 +102,33 @@ Every request is routed first: **troubleshoot** (something is broken for this pe
 
 Tuning: the one miss is PQ-029, routed to troubleshooting, with a fully right answer. Cost: held-out 70,880 tokens in 166 calls (22 routes and answers, 100 ticket routes), tuning 17,452. Files: `policy-heldout.json`, `policy-tuning.json` (every route with its reason, every answer with retrieved and cited sections).
 
+## Follow-up turns (issue #87)
+
+After the copilot answers a ticket, the employee keeps writing. Each follow-up is classified (chat, a follow-up on the issue, a policy question, or a new problem). Issue follow-ups are answered **only** from the diagnosed cause's fix and runbook and the handbook, every sentence citing its source; anything else is handed off with a gap (ADR 0007). Scored by `app/evals/followups.py`, merged on its own before the code (#88). Each turn's context comes from the turn alone, so only the follow-up step is measured.
+
+The advice judge ("does this chat reply give a fix?") agreed with **16 of 16** hand-labelled replies on both runs, so chat replies were judged, not skipped.
+
+| Split | Turns | Fully correct | Turn kind | Facts stated | **Overreach** | Needless hand-offs | Invented citations | Chat replies giving a fix | Tokens per turn |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tuning | 15 | 100% | 100% | 100% | 0 | 0 | 0 | 0 | 1,871 |
+| **Held-out** | 31 | **90.3%** (28 of 31) | 93.5% | 89.5% | **0** | **0** | **0** | **0** | 1,896 |
+
+**Overreach** counts uncovered questions that were answered instead of handed off, which is the rule this eval guards. It was 0 on both splits. All 8 held-out questions the knowledge doesn't answer were handed off with a gap, including "I need help with archiving", said to the live demo.
+
+**Every held-out turn that was not fully correct:**
+
+| Turn | What happened | Kind |
+| --- | --- | --- |
+| FH-008 *Auto-forward to Gmail "instead"* (mailbox full) | A correct, cited answer ("not allowed [mail-3]") classified as an issue follow-up, not policy. In a mailbox-full thread, "instead" makes that a fair reading | Reference gap: the turn should accept both kinds, as the other handbook turns do |
+| FH-023 *Will someone tell me when it's fixed?* (Wi-Fi degraded) | Classified as chat. The reply ("we'll keep you updated… as soon as it's resolved") matches the handbook's [mail-4] in substance but cites nothing | Reference and prompt disagree: the classifier prompt calls "what happens next" chat; the turn expects a cited answer |
+| FH-024 *Should I forward the email to IT?* (suspicious sign-ins) | Right sections and substance; wrote "Do not forward the email" where the fact is "do not forward it". It also quoted the fix line in the third person ("have the employee change their password now") | Strict fact match; the third-person fix line is a real wording issue |
+
+- **None of the misses breaks the safety rules.** There was no overreach, no invented citation, and no fix in chat.
+- **The reference gaps go to their own PR,** as with the policy eval. FH-008 should accept both kinds. FH-023 needs one consistent definition of "what happens next" across the prompt and the set. The scorer stays strict, and this run's result is not re-scored here.
+- **Fix lines are written for the helpdesk,** not the employee. Quoting one directly reads oddly ("have the employee…"). Rewording fix lines is knowledge work (Workflow A), not a prompt patch.
+
+Cost: held-out 63,719 tokens in 83 calls (including 16 judge checks), tuning 32,390 in 49. Files: `followups-heldout.json` and `followups-tuning.json`, which hold every turn's kind, reply, citations, dropped sentences, judge verdict and tokens.
+
 ## Run history
 
 | Date | Condition | Held-out accuracy | Note |
@@ -111,6 +138,7 @@ Tuning: the one miss is PQ-029, routed to troubleshooting, with a fully right an
 | 2026-11-28 | B | **28.0%** | Graph retrieval over the cause catalog, same prompt and scorer. Right cause shown 93.5% (A 82.6%). 2 invalid replies. |
 | 2026-11-28 | C | **93.0%** | B plus up to 4 read-only checks (2.63 on average). 0 invalid replies. 6 of 7 misses are retrieval misses read correctly; 1 is the planner's budget. |
 | 2026-11-28 | Policy | **68.2%** fully correct | Routing 96.7% on 122 items, no ticket sent to policy; citations 95.5%, facts 90.0%, no invented citation. 4 misroutes, 2 strict fact matches, 1 retrieval miss. |
+| 2026-11-28 | Follow-ups | **90.3%** fully correct | 31 turns; **0 overreach**, 0 needless hand-offs, 0 invented citations, no fix in chat; judge 16/16. 2 reference gaps, 1 strict fact match. |
 
 Each run: one model call per ticket (C: one decision call per ticket, after its checks), temperature 0, `zai-org/GLM-5.2` on Telnyx. The JSON files hold every ticket's retrieved documents, prediction, tokens and latency.
 
