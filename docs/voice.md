@@ -36,6 +36,7 @@ You need the API deployed (see [deploy.md](deploy.md)) and its public URL.
 
    Re-running is safe. `--rotate-secret` replaces the stored key, and `--dry-run` prints the assistant without calling Telnyx.
 2. **Turn on the call button.** In Vercel, add `NEXT_PUBLIC_TELNYX_ASSISTANT_ID` with the printed id, then redeploy the console.
+   The widget's button reads **Call assistant** (`widget_settings.start_call_text` in `voice/assistant.json`). Change it there and re-run the setup to update it.
 3. **Check it in the Telnyx portal** (AI Assistants → *Kestrel Ridge helpdesk*):
    - the three webhook tools show the Railway URL;
    - **Telephony settings → Supports unauthenticated web calls** is on, or the widget can't connect.
@@ -67,4 +68,4 @@ Real calls through the widget, recorded by the owner:
 
 | Date | Caller (card) | What was said | Heard back | Inbox | Notes |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| 2026-11-28 | Doth Debith | A locked account, in the caller's own words | The diagnosis, and that an agent would call back to verify before the unlock | The unlock waited, tagged *Phone*; approved after the call | "The call was smooth." The approval came after hanging up, which is the intended flow: the agent verifies identity by calling back, then approves |

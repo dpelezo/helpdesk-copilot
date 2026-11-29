@@ -133,3 +133,7 @@ def test_a_transport_error_shows_its_type_only(monkeypatch, capsys):
     code, out = run(monkeypatch, capsys, down)
     assert code == 1 and "could not reach Telnyx (ConnectError)" in out
     assert "telnyx-test-not-a-real-key" not in out and KEY not in out
+
+
+def test_the_widget_button_says_what_it_does():
+    assert vs.render(URL)["widget_settings"]["start_call_text"] == "Call assistant"

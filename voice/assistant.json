@@ -154,5 +154,9 @@
   ],
   "telephony_settings": {
     "supports_unauthenticated_web_calls": true
+  },
+  "widget_settings": {
+    "start_call_text": "Call assistant",
+    "agent_thinking_text": "Checking our systems…"
   }
 }
