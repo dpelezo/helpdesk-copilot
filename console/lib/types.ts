@@ -14,6 +14,8 @@ export type Proposal = {
   error?: string;
 };
 
+export type TurnKind = "chat" | "issue_followup" | "policy" | "new_issue";
+
 export type Step =
   | { step: "start"; thread: string; trace_id: string | null; replay?: boolean; ticket: { id: string; subject: string; message: string; employee_id: string } }
   | { step: "route"; route: string | null; path: string; confidence: string | null; reason: string }
@@ -26,9 +28,23 @@ export type Step =
   | { step: "approval_needed"; proposal: Proposal }
   | { step: "approval"; action: string; approver: string; reason: string | null }
   | { step: "act"; tool: string; result: Record<string, unknown> }
+  | { step: "followup"; thread: string; trace_id: string | null }
+  | { step: "turn"; kind: TurnKind; reason: string }
+  | {
+      step: "reply";
+      kind: TurnKind;
+      reply: string;
+      citations: string[];
+      handoff: boolean;
+      gap: { kind: string; missing: string; count: number } | null;
+      dropped: number;
+      guarded: boolean;
+      error: string | null;
+    }
   | {
       step: "done";
-      kind: "diagnosis" | "policy";
+      kind: "diagnosis" | "policy" | "followup";
+      handoff?: boolean;
       cause?: string | null;
       stop?: string;
       reason?: string;
