@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Decision, emptyView, fold, Panel, toolName, type View } from "@/components/Panel";
+import { VoiceWidget } from "@/components/VoiceWidget";
 import { readSteps, replaySteps } from "@/lib/stream";
 import type { Card, Step } from "@/lib/types";
 
@@ -17,6 +18,8 @@ const LIVE_WORDS: Record<Live, string> = {
   failed: "Live copilot unavailable",
   offline: "Replay only",
 };
+
+const ASSISTANT_ID = process.env.NEXT_PUBLIC_TELNYX_ASSISTANT_ID ?? ""; // public: the page only carries the id
 
 const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
@@ -224,6 +227,19 @@ export default function Home() {
             {liveAvailable && mode === "live" && live === "failed" && <p className="note">The live copilot couldn&apos;t start. Replay works any time.</p>}
             {liveAvailable && mode === "live" && (live === "ready" || live === "idle") && <p className="note">Live runs call the model on a small daily budget. Replay works any time.</p>}
           </div>
+          {ASSISTANT_ID && liveAvailable && (
+            <section className="call" aria-label="Call the helpdesk">
+              <div>
+                <h2>Or call the helpdesk</h2>
+                <p>
+                  Press the call button in the bottom corner, say the name on a card (for example Doth Debith) and what&apos;s wrong. The voice assistant
+                  runs the same checks. It can&apos;t confirm who you are, so an account change waits in the{" "}
+                  <Link href="/inbox">helpdesk inbox</Link> for an agent.
+                </p>
+              </div>
+              <VoiceWidget assistantId={ASSISTANT_ID} />
+            </section>
+          )}
           <ul className="people" aria-label="People">
             {cards.map((c) => (
               <li key={c.scenario}>

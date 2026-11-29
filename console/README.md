@@ -35,6 +35,7 @@ For live mode, set these in `console/.env.local` (git-ignored) and start the API
 |---|---|
 | `COPILOT_API_URL` | The API's base URL, such as `http://localhost:8000` |
 | `COPILOT_API_KEY` | One of the API's `API_KEYS` |
+| `NEXT_PUBLIC_TELNYX_ASSISTANT_ID` | Optional (#71): the Telnyx voice assistant's id. When set, the sign-in page offers a call button. It's public by design: the page carries only the id, and Telnyx brokers the call. The assistant needs **Support Unauthenticated Web Calls** turned on |
 
 Both are read only by the server-side route handlers in `app/api/`, which proxy to the API, so the key never reaches the browser.
 
