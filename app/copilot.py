@@ -151,6 +151,7 @@ class Request:
     text: str | None = None  # or a free-text request…
     employee_id: str | None = None  # …from this employee (healthy company)
     scenario: str | None = None  # or a demo scenario: the visitor's text, with that ticket's fault planted
+    channel: str = "chat"  # where it came from: chat or voice (#71); shown in the helpdesk inbox
 
 
 def _public(ticket: ticket_set.Ticket) -> dict[str, str]:
@@ -164,6 +165,10 @@ class Copilot:
         self.model, self.retriever, self.answerer, self.diagnoser, self.gaps = model, retriever, answerer, diagnoser, gaps
         self.budget = budget or DailyBudget(None)
         self.followups = FollowupAgent(model, answerer)
+        # Tickets waiting for a helpdesk agent's approval, for the inbox (#71). In memory: one API
+        # instance is the demo's shape, and each entry's diagnosis is still resumable from its
+        # checkpoint after a restart; only this list is lost.
+        self.waiting: dict[str, dict[str, Any]] = {}
         self.company = company or generate()
         self.tickets = {t.id: t for split in ("tuning", "heldout")
                         for t in ticket_set.generate_split(split, self.company)}
@@ -232,6 +237,8 @@ class Copilot:
                        "hypotheses": [asdict(h) for h in got.hypotheses]}
                 async for event in self.diagnoser.stream(ticket, got.hypotheses, got.policy, CheckRunner(world),
                                                          thread, ActionRunner(world), got.issues, self.gaps):
+                    if isinstance(event, Diagnosis) and event.awaiting_approval:
+                        self._wait(thread, ticket, event, req.channel)
                     yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
         finally:
             await self._spend(before)
@@ -244,11 +251,31 @@ class Copilot:
         before = self._used()  # no model call today, but anything added after the gate is counted
         try:
             async for event in self.diagnoser.stream_resume(thread, approval, CheckRunner(world), ActionRunner(world)):
+                if isinstance(event, Diagnosis) and not event.awaiting_approval:
+                    self.waiting.pop(thread, None)  # decided: off the inbox
                 yield self._final(event, ticket["id"]) if isinstance(event, Diagnosis) else event
         finally:
             await self._spend(before)
 
-    async def followup(self, thread: str, text: str):
+    def _wait(self, thread: str, ticket: dict[str, str], d: Diagnosis, channel: str) -> None:
+        """Put a ticket on the helpdesk inbox. Evidence loses personal fields, as in traces."""
+        person = next((e for e in self.company.employees if e.id == ticket["employee_id"]), None)
+        proposal = dict(d.proposal or {})
+        proposal["evidence"] = [{"tool": e.get("tool"), "result": tracing.clean(e.get("result"))}
+                                for e in proposal.get("evidence", [])]
+        self.waiting[thread] = {
+            "thread": thread, "ticket": ticket["id"], "channel": channel, "subject": ticket["subject"],
+            "message": ticket["message"], "reason": d.reason, "cause": d.cause, "reply": d.reply,
+            "employee": {"id": ticket["employee_id"], "name": person.name if person else ticket["employee_id"],
+                         "title": person.title if person else "", "department": person.department if person else ""},
+            "proposal": proposal, "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+
+    def pending(self) -> list[dict[str, Any]]:
+        """Tickets waiting for an approval, oldest first."""
+        return sorted(self.waiting.values(), key=lambda w: w["at"])
+
+    async def followup(self, thread: str, text: str, channel: str = "chat"):
         """Another message in a ticket's thread (#87): chat, a grounded answer, a hand-off with a gap,
         a policy answer, or a new diagnosis for a different problem."""
         await asyncio.to_thread(self.budget.check)
@@ -269,7 +296,7 @@ class Copilot:
                 if f.new_thread:  # a different problem: a new ticket for the same employee, linked by its events
                     await self._spend(before)
                     spent = True
-                    async for event in self.assist(Request(text=text, employee_id=ticket["employee_id"])):
+                    async for event in self.assist(Request(text=text, employee_id=ticket["employee_id"], channel=channel)):
                         yield event
                     return
                 gap = None

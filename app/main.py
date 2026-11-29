@@ -15,6 +15,7 @@ from app.api.assist import close as close_assist  # noqa: E402
 from app.api.assist import copilot  # noqa: E402
 from app.api.assist import router as assist_router  # noqa: E402
 from app.api.reviews import router as review_router  # noqa: E402
+from app.api.voice import router as voice_router  # noqa: E402
 
 log = logging.getLogger("helpdesk")
 
@@ -58,6 +59,7 @@ app.add_middleware(
 
 app.include_router(review_router, prefix="/api/v1")
 app.include_router(assist_router, prefix="/api/v1")
+app.include_router(voice_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])
