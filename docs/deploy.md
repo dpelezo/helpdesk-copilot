@@ -87,6 +87,7 @@ AuraDB Free pauses an instance after a few days without activity. If the live de
    |---|---|
    | `COPILOT_API_URL` | `https://<name>.up.railway.app` |
    | `COPILOT_API_KEY` | The same key as in `API_KEYS` |
+   | `NEXT_PUBLIC_TELNYX_ASSISTANT_ID` | Optional: the voice assistant's id (#71), which adds a call button. Set it after the assistant exists |
 
    To deploy in Replay mode only, skip this step and add the variables later. Each change to them needs a redeploy (**Deployments → ⋯ → Redeploy**).
 4. Choose **Deploy**. Open the URL, pick an employee, and check that the header says **live** rather than **replay**.

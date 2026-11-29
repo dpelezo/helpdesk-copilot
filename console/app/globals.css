@@ -216,3 +216,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .ticket .approval { margin-top: 1rem; }
 .outcomes { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.4rem; }
 .outcomes li { border-left: 3px solid var(--citrus); padding: 0.4rem 0.75rem; background: var(--surface); border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+
+/* Call the helpdesk (#71) */
+.call { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin: 0 0 1.75rem; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--violet-strong); border-radius: var(--radius-l); }
+.call h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
+.call p { margin: 0; color: var(--muted); max-width: 58ch; }
