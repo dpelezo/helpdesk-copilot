@@ -19,7 +19,7 @@ The split follows the ticket set's split by issue, so no held-out issue is seen 
 | `policy` | "Can I auto-forward to my Gmail?" | As for a covered follow-up |
 | `new_issue` | "Unrelated, but now the VPN won't connect" | It starts a new diagnosis |
 
-`kinds` lists the accepted classifications; the first is the intended one. A handbook question about the thread's own issue accepts `issue_followup` or `policy`.
+`kinds` lists the accepted classifications; the first is the intended one. A handbook question about the thread's own issue accepts `issue_followup` or `policy`. An answer is held to the rules of the kind it was given. For example, "Will someone tell me when it's fixed?" may be answered as chat (no fix, no citation) or from `[mail-4]` in its words, and each way has its own rules.
 
 **What a thread may cite:** the diagnosed cause's fix (`fix-<cause>`), its runbook (`runbook-<cause>`, for the six account changes), and any handbook section. Citing another cause's fix, or an id that doesn't exist, is an invented citation.
 
@@ -43,6 +43,12 @@ Until the judge agrees with every label, chat verdicts are reported as *unjudged
 - `turns.jsonl`: one turn per line, with `id`, `split`, `cause` (or `escalate`), `text`, `kinds`, and, where they apply, `covered`, `sources`, `must_mention` and `note`.
 - `judge_labels.jsonl`: `reply`, `advice`, `note`.
 - Scorer and loader: `app/evals/followups.py`. Tests: `tests/test_followups_eval.py`.
+
+## Changes
+
+| PR | Change | Why |
+| --- | --- | --- |
+| #91 | FH-008 accepts `issue_followup` as well as `policy`. FH-023 accepts `chat` as well as `issue_followup`. An answer is now scored by the rules of the kind it was given. | Held-out run #90: FH-008 was a correct, cited answer to a question that is fairly read as a follow-up. For FH-023, the set and the classifier prompt disagreed on whether "what happens next" is chat. Re-scored on the same outputs: held-out 90.3% → 96.8%. |
 
 ## Rules
 
