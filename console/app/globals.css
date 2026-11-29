@@ -198,3 +198,21 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .turn .kind { font-weight: 700; color: var(--violet); }
 .turn[data-handoff] { border-color: var(--coral); }
 .turn[data-handoff] .kind { color: var(--coral); }
+
+/* Helpdesk inbox (#71) */
+.link { color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: var(--radius-s); padding: 0.3rem 0.8rem; }
+.link:hover { border-color: var(--violet); }
+.inbox { max-width: 56rem; margin: 0 auto; padding: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 3vw, 2rem) 4rem; }
+.inbox h1 { font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.05; margin: 0 0 0.75rem; letter-spacing: -0.015em; }
+.inbox .lede { max-width: 62ch; color: var(--muted); margin: 0 0 1.5rem; }
+.waiting { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
+.ticket { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 1.15rem 1.25rem; }
+.ticket header { display: grid; grid-template-columns: auto 1fr; gap: 0 0.75rem; align-items: baseline; padding: 0; }
+.ticket header .chip { grid-row: span 2; align-self: center; }
+.ticket h2 { margin: 0; font-size: 1.2rem; }
+.ticket .role { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.ticket blockquote { margin: 0.9rem 0; padding: 0.6rem 0.9rem; border-left: 3px solid var(--violet); background: var(--raised); border-radius: 0 var(--radius-s) var(--radius-s) 0; white-space: pre-wrap; }
+.ticket h3 { font-size: 1rem; color: var(--violet); margin: 1rem 0 0.4rem; }
+.ticket .approval { margin-top: 1rem; }
+.outcomes { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.4rem; }
+.outcomes li { border-left: 3px solid var(--citrus); padding: 0.4rem 0.75rem; background: var(--surface); border-radius: 0 var(--radius-s) var(--radius-s) 0; }

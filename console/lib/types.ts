@@ -59,3 +59,18 @@ export type Step =
       correct?: boolean | null;
     }
   | { step: "error"; error: string };
+
+// A ticket waiting for a helpdesk agent's approval: GET /api/v1/assist/pending (#71).
+export type Waiting = {
+  thread: string;
+  ticket: string;
+  channel: "chat" | "voice";
+  subject: string;
+  message: string;
+  reason: string;
+  cause: string | null;
+  reply: string;
+  employee: { id: string; name: string; title: string; department: string };
+  proposal: Proposal;
+  at: string;
+};

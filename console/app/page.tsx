@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Decision, emptyView, fold, Panel, toolName, type View } from "@/components/Panel";
 import { readSteps, replaySteps } from "@/lib/stream";
@@ -204,6 +205,7 @@ export default function Home() {
         <div className="bar">
           <span className="brand"><strong>Kestrel Ridge</strong><span>IT helpdesk</span></span>
           <span className="status" data-live={live} style={{ marginLeft: "auto" }}>{LIVE_WORDS[live]}</span>
+          {liveAvailable && <Link className="link" href="/inbox">Helpdesk inbox</Link>}
         </div>
         <main className="signin">
           <h1>Sign in as someone with a problem</h1>

@@ -6,10 +6,13 @@ A chat front end for the copilot. A visitor signs in as a fictitious employee of
 
 ![The approval step, with the check that found the fault open](../docs/images/console-approval.png)
 
+![The helpdesk inbox: a phone ticket waiting for an unlock](../docs/images/console-inbox.png)
+
 ## Two modes
 
 - **Live** streams the real copilot through the assist API (`/api/v1/assist`, server-sent events). Account changes stop for a helpdesk agent's approval: the agent confirms identity, then approves, runs a different action, or rejects with a reason.
 - **Follow-ups (live):** once a ticket is open, each further message continues the same thread (`/api/v1/assist/{thread}/message`, #87). The copilot chats, answers only from the published fix, runbook and handbook with each source cited, or hands off and flags a gap. A different problem opens a new ticket. The panel lists each follow-up: its kind, the sources it used, any sentences removed for citing nothing, and any handoff.
+- **Helpdesk inbox** (`/inbox`, #71): tickets waiting for an agent's approval, from chat or a phone call. Each shows who, what they said, the diagnosis, the evidence (healthy checks collapsed, findings lit), and the approval form. The voice assistant can't verify who is calling, so its account changes always end here. The list refreshes every 5 seconds.
 - **Replay** plays a recorded condition C run with no model calls. It is the fallback when the API is not configured, the daily budget is spent, or the API is down. Approving in replay plays the recorded change and sends nothing.
 
 The 12 scenarios are held-out tickets condition C diagnosed correctly, where a check showed the fault (see `app/scenarios.py`). The replay files in `public/replay/` are generated, never hand-edited:
