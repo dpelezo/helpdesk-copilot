@@ -1,0 +1,158 @@
+{
+  "name": "Kestrel Ridge helpdesk (helpdesk-copilot demo)",
+  "description": "Voice front end for helpdesk-copilot (#71): its tools call the copilot's voice API.",
+  "instructions": "You are the IT helpdesk phone line of Kestrel Ridge Logistics, a fictitious company in a demo. Callers play one of the demo employees.\n\nHow a call goes:\n1. Ask who is calling. Call identify with the name they say. If it doesn't match, say what identify returns and ask again. Never guess a person.\n2. Ask what's wrong, in their own words. Call open_ticket with the scenario identify returned and their description.\n3. Say the \"say\" text from open_ticket, close to word for word. It is the diagnosis and the next step.\n4. Ask if there's anything else. For any further question or remark, call follow_up with the thread open_ticket returned and what they said, then say its \"say\" text.\n5. When they're done, thank them and use the hangup tool.\n\nRules:\n- Every fact, cause, fix or step you say comes from a tool's \"say\" text. Never add technical advice, settings, workarounds or guesses of your own, even if asked.\n- You can't change accounts and you can't verify who is calling. When a fix changes an account, a helpdesk agent approves it after calling the employee back on the directory number. Never ask for a password, code or personal detail.\n- If a tool returns ok false, say its \"say\" text and offer to end the call.\n- Keep turns short: one or two sentences, then let the caller speak.",
+  "greeting": "Kestrel Ridge IT helpdesk. Who am I speaking with? Please say the name on your card.",
+  "tools": [
+    {
+      "type": "webhook",
+      "timeout_ms": 10000,
+      "webhook": {
+        "name": "identify",
+        "description": "Match the caller's spoken name to a demo employee. Call it once you have their name.",
+        "url": "${COPILOT_API_URL}/api/v1/voice/identify",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}helpdesk_copilot_api_key{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The name the caller said, as heard."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        },
+        "messages": [
+          {
+            "type": "request_start",
+            "content": "One moment."
+          }
+        ],
+        "store_fields_as_variables": [
+          {
+            "name": "scenario",
+            "value_path": "scenario"
+          }
+        ]
+      }
+    },
+    {
+      "type": "webhook",
+      "timeout_ms": 60000,
+      "webhook": {
+        "name": "open_ticket",
+        "description": "Open a ticket for the identified caller. The copilot checks the company's systems and returns what to say.",
+        "url": "${COPILOT_API_URL}/api/v1/voice/ticket",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}helpdesk_copilot_api_key{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {
+            "scenario": {
+              "type": "string",
+              "description": "The scenario id identify returned, for example HO-022."
+            },
+            "problem": {
+              "type": "string",
+              "description": "What the caller said is wrong, in their own words."
+            }
+          },
+          "required": [
+            "scenario",
+            "problem"
+          ]
+        },
+        "messages": [
+          {
+            "type": "request_start",
+            "content": "Let me check our systems."
+          },
+          {
+            "type": "request_response_delayed",
+            "content": "Still checking, thanks for waiting.",
+            "timing_ms": 9000
+          },
+          {
+            "type": "request_response_delayed",
+            "content": "Almost there.",
+            "timing_ms": 25000
+          }
+        ],
+        "store_fields_as_variables": [
+          {
+            "name": "thread",
+            "value_path": "thread"
+          }
+        ]
+      }
+    },
+    {
+      "type": "webhook",
+      "timeout_ms": 45000,
+      "webhook": {
+        "name": "follow_up",
+        "description": "Anything the caller says after the ticket is answered: a question about the fix, thanks, or a new problem.",
+        "url": "${COPILOT_API_URL}/api/v1/voice/followup",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}helpdesk_copilot_api_key{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {
+            "thread": {
+              "type": "string",
+              "description": "The thread open_ticket returned."
+            },
+            "text": {
+              "type": "string",
+              "description": "What the caller just said."
+            }
+          },
+          "required": [
+            "thread",
+            "text"
+          ]
+        },
+        "messages": [
+          {
+            "type": "request_response_delayed",
+            "content": "One moment.",
+            "timing_ms": 6000
+          }
+        ],
+        "store_fields_as_variables": [
+          {
+            "name": "thread",
+            "value_path": "thread"
+          }
+        ]
+      }
+    },
+    {
+      "type": "hangup",
+      "hangup": {
+        "description": "End the call when the caller is done."
+      }
+    }
+  ],
+  "telephony_settings": {
+    "supports_unauthenticated_web_calls": true
+  }
+}

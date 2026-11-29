@@ -65,7 +65,7 @@ graph TD;
     act --> done;
 ```
 
-A request is routed first: something broken goes to diagnosis, a rules question goes to cited handbook answers. Diagnosis retrieves possible causes from the graph. It plans read-only checks (at most 4) through six MCP servers, decides, and flags a knowledge gap when nothing fits. It stops for a human before `act` changes an account. After the answer, follow-up messages stay in the same thread. They're answered only from the published fix, runbook and handbook, and anything those don't cover is handed off as a gap (ADR 0007).
+A request is routed first: something broken goes to diagnosis, a rules question goes to cited handbook answers. Diagnosis retrieves possible causes from the graph. It plans read-only checks (at most 4) through six MCP servers, decides, and flags a knowledge gap when nothing fits. It stops for a human before `act` changes an account. Callers can also phone in: a Telnyx voice assistant runs the same copilot through three webhook tools, and account changes wait in the console's helpdesk inbox ([docs/voice.md](docs/voice.md)). After the answer, follow-up messages stay in the same thread. They're answered only from the published fix, runbook and handbook, and anything those don't cover is handed off as a gap (ADR 0007).
 
 ## How it is measured
 
