@@ -90,7 +90,7 @@ def test_a_second_run_updates_and_keeps_the_secret(monkeypatch, capsys):
     name = vs.render(URL)["name"]
     api = Telnyx(assistants=[{"id": "assistant-1", "name": name}], secrets=[{"id": "s1", "identifier": vs.SECRET_ID}])
     code, out = run(monkeypatch, capsys, api)
-    assert code == 0 and "Assistant updated: assistant-1" in out and "kept" in out
+    assert code == 0 and "Assistant updated: assistant-1" in out and "API key in Telnyx: kept." in out
     assert not any(m == "POST" and p == "/v2/integration_secrets" for m, p, _, _ in api.calls)
 
 

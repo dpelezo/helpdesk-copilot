@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
             raise SetupError("set TELNYX_API_KEY and COPILOT_API_KEY in the environment")
         with httpx.Client(base_url=TELNYX, headers={"Authorization": f"Bearer {telnyx_key}"}, timeout=30,
                           transport=transport) as client:
-            secret = ensure_secret(client, api_key, args.rotate_secret)
+            stored = ensure_secret(client, api_key, args.rotate_secret)  # kept, created or rotated
             assistant_id, done = upsert(client, assistant)
     except SetupError as error:  # our own messages: statuses and titles, never a key
         print(f"voice setup: {error}", file=sys.stderr)
@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     except httpx.HTTPError as error:  # a transport error can quote the request: show its type only
         print(f"voice setup: could not reach Telnyx ({type(error).__name__})", file=sys.stderr)
         return 1
-    print(f"Secret {SECRET_ID}: {secret}.")
+    print(f"API key in Telnyx: {stored}.")
     print(f"Assistant {done}: {assistant_id}")
     print(f"Set NEXT_PUBLIC_TELNYX_ASSISTANT_ID={assistant_id} on Vercel, then redeploy the console.")
     return 0
