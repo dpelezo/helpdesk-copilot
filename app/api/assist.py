@@ -186,6 +186,12 @@ async def scenarios() -> list[dict[str, Any]]:
     return _cards()
 
 
+@router.get("/pending")
+async def pending(service: Copilot = Depends(copilot)) -> list[dict[str, Any]]:
+    """The helpdesk inbox (#71): tickets waiting for an agent's approval, from chat or voice."""
+    return service.pending()
+
+
 @router.get("/status")
 async def status() -> dict[str, Any]:
     """For the console: is live mode ready, still starting, or failed?"""
